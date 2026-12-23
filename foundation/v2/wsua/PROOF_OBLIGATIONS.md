@@ -17,7 +17,7 @@ Status vocabulary: **PROVED_LEAN_EXACT_REAL**, **PYTHON_REFERENCE_TESTED**, **SO
 | WSUA-M011 | Causal read-before-write whole graph | OPEN | Source-level prefix/noninterference proof for all branches, including pending/committed record boundaries |
 | WSUA-M012 | Associative/parallel scan legality | OPEN for full WSUA | Derive only a coefficient-independent affine subgraph; prove ordered composition, gradients, exact state and chunk-split invariance |
 | WSUA-M013 | Full source-to-Lean/Python refinement | OPEN | Exact PyTorch blob mapping, tensor shapes, forward/backward/Adam, masks, dtypes, finite-precision error, restart and RNG parity |
-| WSUA-M014 | CMT two-pole log-cosh collapsed read | OPEN in this layer | Prove log-sum-exp identity and conditional value expression; verify global normalization and edge cases against the original checkpoint |
+| WSUA-M014 | CMT equal-mass two-pole log-cosh/tanh collapse | Lean exact-real identities; Python comparison tests | Verify native score/normalization convention and global denominator against the original checkpoint; measure full-workload performance separately |
 | WSUA-M015 | WSUA full-model recall, capability and cost | OPEN | Independent real long-document training, source-exclusive generated recall, wrong/sham/erase/restore/bystander controls, matched cost at a fixed capability threshold |
 
 ## Mathematical caveats that must remain attached
