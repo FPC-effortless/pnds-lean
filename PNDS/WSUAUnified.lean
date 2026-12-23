@@ -457,7 +457,7 @@ theorem twoPole_partition_factor {n : ℝ} (hn : 0 < n) (a b : ℝ) :
         Real.exp a * Real.exp b * (n / 2) := by
     calc
       Real.exp (a + b + Real.log (n / 2)) =
-          Real.exp ((a + b) + Real.log (n / 2)) := by congr 1 <;> ring
+          Real.exp ((a + b) + Real.log (n / 2)) := by congr 1
       _ = Real.exp (a + b) * Real.exp (Real.log (n / 2)) :=
         Real.exp_add _ _
       _ = Real.exp a * Real.exp b * (n / 2) := by
@@ -543,6 +543,7 @@ theorem twoPole_value_collapse (a b mean contrast : ℝ) :
   unfold twoPoleValue expTanh
   rw [hnum, hden]
   field_simp [ha, hb]
+  ring
 
 /-- A versioned record's temporal identity contract. knownAt is record-time;
     validFrom/validUntil are world-time. -/
