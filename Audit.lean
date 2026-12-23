@@ -95,10 +95,12 @@ import PNDS.WSUAUnified
 #check @PNDS.WSUAUnified.synapticPrecondition_frobenius_bound
 #check @PNDS.WSUAUnified.residualWrite_postErase_additive
 #check @PNDS.WSUAUnified.unifiedSynapticOperator_address_error
-#check @PNDS.WSUAUnified.synRead_additiveWrite
-#check @PNDS.WSUAUnified.synRead_writeByRule
-#check @PNDS.WSUAUnified.unifiedSynapticOperatorWithRule_residual
-#check @PNDS.WSUAUnified.unifiedSynapticOperatorWithRule_additive
+#check @PNDS.WSUAUnified.synapticWriteByMix_as_residualTarget
+#check @PNDS.WSUAUnified.synapticWriteByMix_additive_endpoint
+#check @PNDS.WSUAUnified.synapticWriteByMix_residual_endpoint
+#check @PNDS.WSUAUnified.synRead_synapticWriteByMix
+#check @PNDS.WSUAUnified.synapticWriteByMix_convex_endpoints
+#check @PNDS.WSUAUnified.unifiedSynapticOperatorWithMix
 #check @PNDS.WSUAUnified.decay_then_erase_energy_bound
 #check @PNDS.WSUAUnified.merge_second_moment
 #check @PNDS.WSUAUnified.merge_mixed_moment
@@ -169,10 +171,11 @@ import PNDS.WSUAUnified
 #print axioms PNDS.WSUAUnified.synapticPrecondition_frobenius_bound
 #print axioms PNDS.WSUAUnified.residualWrite_postErase_additive
 #print axioms PNDS.WSUAUnified.unifiedSynapticOperator_address_error
-#print axioms PNDS.WSUAUnified.synRead_additiveWrite
-#print axioms PNDS.WSUAUnified.synRead_writeByRule
-#print axioms PNDS.WSUAUnified.unifiedSynapticOperatorWithRule_residual
-#print axioms PNDS.WSUAUnified.unifiedSynapticOperatorWithRule_additive
+#print axioms PNDS.WSUAUnified.synapticWriteByMix_as_residualTarget
+#print axioms PNDS.WSUAUnified.synapticWriteByMix_additive_endpoint
+#print axioms PNDS.WSUAUnified.synapticWriteByMix_residual_endpoint
+#print axioms PNDS.WSUAUnified.synRead_synapticWriteByMix
+#print axioms PNDS.WSUAUnified.synapticWriteByMix_convex_endpoints
 #print axioms PNDS.WSUAUnified.decay_then_erase_energy_bound
 #print axioms PNDS.WSUAUnified.merge_second_moment
 #print axioms PNDS.WSUAUnified.merge_mixed_moment
