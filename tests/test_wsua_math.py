@@ -9,6 +9,11 @@ from foundation.v2.wsua.wsua_math import (
     decay_then_erase,
     diagonal_decay,
     dot,
+    matrix_frobenius_sq,
+    left_diagonal_decay,
+    left_rank_one_erase,
+    synaptic_precondition,
+    unified_synaptic_operator,
     merged_covariance,
     merged_mean,
     merged_variance,
@@ -186,6 +191,78 @@ class RecordContractTests(unittest.TestCase):
         self.assertEqual(len(table), 2)
         with self.assertRaises(ValueError):
             bounded_record_table((self.record, None, None), slot_budget=2)
+
+
+class UnifiedMatrixOperatorTests(unittest.TestCase):
+    def test_matrix_precondition_frobenius_bound(self):
+        matrix = (
+            (F(2, 3), F(1, 5), F(-1, 7)),
+            (F(1, 4), F(-3, 8), F(2, 9)),
+        )
+        decay = (F(1, 2), F(3, 4))
+        erase = (F(3, 5), F(4, 5))
+        rho = F(3, 4)
+        beta = F(2, 3)
+        preconditioned = synaptic_precondition(decay, erase, matrix, beta)
+        self.assertLessEqual(
+            matrix_frobenius_sq(preconditioned),
+            rho**2 * matrix_frobenius_sq(matrix),
+        )
+
+    def test_unified_operator_equals_ordered_three_stage_execution(self):
+        matrix = (
+            (F(2, 3), F(1, 5)),
+            (F(-1, 7), F(3, 8)),
+        )
+        decay = (F(1, 2), F(3, 4))
+        erase = (F(3, 5), F(4, 5))
+        address = (F(4, 5), F(-3, 5))
+        target = (F(7, 9), F(-2, 3))
+        beta, eta = F(1, 2), F(2, 5)
+        preconditioned = synaptic_precondition(decay, erase, matrix, beta)
+        expected = residual_write(preconditioned, address, target, eta)
+        actual = unified_synaptic_operator(
+            decay, erase, address, matrix, beta, eta, target
+        )
+        self.assertEqual(actual, expected)
+
+    def test_combined_operator_preserves_its_address_error_identity(self):
+        matrix = (
+            (F(2, 3), F(1, 5)),
+            (F(-1, 7), F(3, 8)),
+        )
+        decay = (F(1, 2), F(3, 4))
+        erase = (F(3, 5), F(4, 5))
+        address = (F(4, 5), F(-3, 5))
+        target = (F(7, 9), F(-2, 3))
+        beta, eta = F(1, 2), F(2, 5)
+        preconditioned = synaptic_precondition(decay, erase, matrix, beta)
+        before = synaptic_read(preconditioned, address)
+        after = synaptic_read(
+            unified_synaptic_operator(
+                decay, erase, address, matrix, beta, eta, target
+            ),
+            address,
+        )
+        factor = 1 - eta * dot(address, address)
+        for old, new, wanted in zip(before, after, target):
+            self.assertEqual(wanted - new, factor * (wanted - old))
+
+    def test_left_matrix_operators_match_column_operators(self):
+        matrix = (
+            (F(2, 3), F(1, 5), F(-1, 7)),
+            (F(1, 4), F(-3, 8), F(2, 9)),
+        )
+        decay = (F(1, 2), F(3, 4))
+        erase = (F(3, 5), F(4, 5))
+        beta = F(2, 3)
+        after_decay = left_diagonal_decay(decay, matrix)
+        after_erase = left_rank_one_erase(erase, after_decay, beta)
+        for j in range(3):
+            col = tuple(after_decay[i][j] for i in range(2))
+            expected = rank_one_erase(erase, col, beta)
+            actual = tuple(after_erase[i][j] for i in range(2))
+            self.assertEqual(actual, expected)
 
 
 if __name__ == "__main__":
