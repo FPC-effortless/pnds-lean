@@ -619,7 +619,7 @@ finite evidence measure, one partition function and one posterior-weighted
 read. That same read and row posterior are passed to the state-update maps.
 -/
 
-namespace Joint
+namespace PNDS.WSUAUnified.Joint
 
 /-- One query has content, entity and relation coordinates. -/
 structure FactorQuery (keyDim factorDim : Nat) where
@@ -707,28 +707,17 @@ def cellEligible {keyDim factorDim valueDim : Nat}
       scope.validTime scope.asOf ∧
     sourceReferenceAllowed scope cell
 
-theorem invalid_source_handle_rejected {keyDim factorDim valueDim : Nat}
+theorem mismatched_source_handle_rejected {keyDim factorDim valueDim : Nat}
     (scope : QueryScope) (cell : SharedCell keyDim factorDim valueDim)
-    (hwrong : ∀ h, cell.handle = some h →
-      h.sourceId ≠ cell.lifecycle.sourceId ∨
+    (h : SourceHandle) (hh : cell.handle = some h)
+    (hwrong : h.sourceId ≠ cell.lifecycle.sourceId ∨
       h.versionId ≠ cell.lifecycle.versionId) :
     ¬ sourceReferenceAllowed scope cell := by
-  cases hh : cell.handle with
-  | none =>
-      simp [sourceReferenceAllowed, hh]
-      intro hexact
-      subst hexact
-      have : ∀ h, False = some h →
-        h.sourceId ≠ cell.lifecycle.sourceId ∨
-        h.versionId ≠ cell.lifecycle.versionId := by
-          simpa [hh] using hwrong
-      exact this
-  | some h =>
-      simp [sourceReferenceAllowed, hh]
-      intro hv
-      rcases hwrong h hh with hs | hv'
-      · exact hs hv.1
-      · exact hv' hv.2.1
+  simp [sourceReferenceAllowed, hh]
+  intro hv
+  rcases hwrong with hs | hv'
+  · exact hs hv.1
+  · exact hv' hv.2.1
 
 /-- FACPA's factorized address contribution. Entity and relation are scored
     against the same row and are added before the common normalization. -/
@@ -1036,4 +1025,4 @@ theorem systemStep_advances_one_event
     (systemStep K M x).1.cursor = M.cursor + 1 := by
   simp [systemStep]
 
-end Joint
+end PNDS.WSUAUnified.Joint
