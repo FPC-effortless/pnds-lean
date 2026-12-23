@@ -11,7 +11,7 @@ Status vocabulary: **PROVED_LEAN_EXACT_REAL**, **PYTHON_REFERENCE_TESTED**, **SO
 | WSUA-M005 | Grouped diagonal decay energy | Exact Lean bound; Python exact test | Match group-to-coordinate map, signs, finite dtype and actual source |
 | WSUA-M006 | Weighted variance/mixed-moment merge | Exact Lean identities; Python exact tests | Implement merge only for legal same-document adjacent compatible records; verify byte/coverage/version invariants |
 | WSUA-M007 | Typed source/version/bitemporal eligibility | Exact Lean predicates; Python tests | Add authenticated IDs and lifecycle/index implementation; test revisions, unknown/future facts and abstention |
-| WSUA-M008 | Bounded unified product state | Lean type definition; Python slot-budget helper | Define complete transition and prove count/byte/overflow and restoration invariants |
+| WSUA-M008 | Bounded unified product state | Lean type definition; Python fixed-slot helper | Define complete transition and prove count/byte/overflow and restoration invariants |
 | WSUA-M009 | Two-pole identity when contrast is zero | Lean vector identity | Verify native role masks and numerical normalization; no trained behavior inferred |
 | WSUA-M010 | Full recurrence stability/Jacobian | OPEN | State-dependent gates, feedback, non-normal products, repeated updates, disturbance propagation and retained-useful-information lower bound |
 | WSUA-M011 | Causal read-before-write whole graph | OPEN | Source-level prefix/noninterference proof for all branches, including pending/committed record boundaries |
