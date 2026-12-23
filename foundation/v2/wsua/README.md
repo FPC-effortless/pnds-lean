@@ -56,7 +56,7 @@ The functional neuroscience descriptions (COG as active workspace, FACPA-like ad
 - No full neural graph, PyTorch source-to-Lean refinement, gradient/Adam, finite-precision, checkpoint restoration or GPU equivalence has been proved.
 - No theorem proves autonomous exact historical recall, source attribution, interference resistance, long-context learning, or useful retention from a fixed number of records.
 - No empirical speedup, memory-cost reduction, intelligence gain or compute multiplier follows from these identities.
-- The CMT log-cosh two-pole read collapse, full COG scan conditions, FACPA factorization, SET selected-row adjoint and WACM hardware reductions remain separate proof obligations; they are not silently promoted by importing another architecture's result.
+- CMT unequal-mass/multi-pole variants, full COG scan conditions, FACPA factorization, SET selected-row adjoint and WACM hardware reductions remain separate proof obligations; they are not silently promoted by importing another architecture's result.
 
 ## Run checks
 
