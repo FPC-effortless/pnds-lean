@@ -227,6 +227,7 @@ class SharedOperatorTests(unittest.TestCase):
             observed_tokenizer_revision=2,
             observed_start=100,
             observed_end=108,
+            token_ids=tuple(range(100, 108)),
             key_payload=(0.9, 0.1),
             value_payload=(6.0, -2.0),
         )
