@@ -640,19 +640,49 @@ structure SourceHandle where
   permitted : Bool
   deriving DecidableEq, Repr
 
-def sourceHandleValid (h : SourceHandle) (r : RecordVersion) (asOf : Nat) : Prop :=
+def sourceHandleValid (h : SourceHandle) (r : RecordVersion)
+    (asOf queryPosition : Nat) : Prop :=
   h.sourceId = r.sourceId ∧
   h.versionId = r.versionId ∧
   0 < h.tokenizerRevision ∧
   h.tokenStart < h.tokenEnd ∧
+  h.tokenEnd ≤ queryPosition ∧
   h.knownAt ≤ asOf ∧
   h.permitted = true
+
+def sourceReadVisible {keyDim valueDim : Nat}
+    (scope : QueryScope) (record : RecordVersion)
+    (read : SourceReadWitness keyDim valueDim) : Prop :=
+  sourceHandleValid read.handle record scope.asOf scope.queryPosition ∧
+  read.digestMatches ∧
+  read.tokenizerMatches ∧
+  read.startMatches ∧
+  read.endMatches
+
+/-- One read witness returned by the external source verifier. The vectors
+    are the ordinary WSUA key/value projections of this source span, not a
+    second neural memory. The verifier is a trusted boundary: Lean checks the
+    witness metadata and strict-prefix constraints, not the cryptographic hash
+    implementation or source-byte parser itself. -/
+structure SourceReadWitness (keyDim valueDim : Nat) where
+  handle : SourceHandle
+  observedDigest : Nat
+  observedTokenizerRevision : Nat
+  observedStart : Nat
+  observedEnd : Nat
+  keyPayload : Vec keyDim
+  valuePayload : Vec valueDim
+  digestMatches : observedDigest = handle.digest
+  tokenizerMatches : observedTokenizerRevision = handle.tokenizerRevision
+  startMatches : observedStart = handle.tokenStart
+  endMatches : observedEnd = handle.tokenEnd
 
 structure QueryScope where
   sourceId : Nat
   versionId : Nat
   validTime : Nat
   asOf : Nat
+  queryPosition : Nat
   exactOnly : Bool
   deriving DecidableEq, Repr
 
@@ -668,6 +698,7 @@ structure SharedCell (keyDim factorDim valueDim : Nat) where
   mass : ℝ
   lifecycle : RecordVersion
   handle : Option SourceHandle
+  sourceRead : Option (SourceReadWitness keyDim valueDim)
 
 /-- Bounded history statistics attached to each shared record row. -/
 structure HistorySignal where
@@ -692,8 +723,15 @@ structure ScoreWeights where
 def sourceReferenceAllowed {keyDim factorDim valueDim : Nat}
     (scope : QueryScope) (cell : SharedCell keyDim factorDim valueDim) : Prop :=
   match cell.handle with
-  | none => scope.exactOnly = false
-  | some h => sourceHandleValid h cell.lifecycle scope.asOf
+  | none =>
+      cell.sourceRead = none ∧ scope.exactOnly = false
+  | some h =>
+      h.sourceId = cell.lifecycle.sourceId ∧
+      h.versionId = cell.lifecycle.versionId ∧
+      match cell.sourceRead with
+      | none => scope.exactOnly = false
+      | some read =>
+          read.handle = h ∧ sourceReadVisible scope cell.lifecycle read
 
 /-- A row is in the shared candidate support only when its source/version,
     world-time validity, record-time availability and external source
@@ -712,10 +750,10 @@ theorem mismatched_source_handle_rejected {keyDim factorDim valueDim : Nat}
       h.versionId ≠ cell.lifecycle.versionId) :
     ¬ sourceReferenceAllowed scope cell := by
   simp [sourceReferenceAllowed, hh]
-  intro hv
-  rcases hwrong with hs | hv'
-  · exact hs hv.1
-  · exact hv' hv.2.1
+  intro hs hv
+  rcases hwrong with hs' | hv'
+  · exact hs' hs
+  · exact hv' hv
 
 /-- FACPA's factorized address contribution. Entity and relation are scored
     against the same row and are added before the common normalization. -/
@@ -739,7 +777,7 @@ def sharedCellBaseLogit {keyDim factorDim valueDim : Nat}
     (w : ScoreWeights) (q : FactorQuery keyDim factorDim)
     (cell : SharedCell keyDim factorDim valueDim)
     (history : HistorySignal) : ℝ :=
-  dot q.content cell.keyMean +
+  dot q.content (cellBaseKey cell) +
     w.entity * dot q.entity cell.entityKey +
     w.relation * dot q.relation cell.relationKey +
     w.priority * history.priority +
@@ -748,6 +786,20 @@ def sharedCellBaseLogit {keyDim factorDim valueDim : Nat}
     w.interference * history.interference +
     w.retention * history.retention
 
+/-- Use the verified external source projection when available;
+    otherwise use the learned/compressed centroid in this same shared row. -/
+def cellBaseKey {keyDim factorDim valueDim : Nat}
+    (cell : SharedCell keyDim factorDim valueDim) : Vec keyDim :=
+  match cell.sourceRead with
+  | none => cell.keyMean
+  | some read => read.keyPayload
+
+def cellBaseValue {keyDim factorDim valueDim : Nat}
+    (cell : SharedCell keyDim factorDim valueDim) : Vec valueDim :=
+  match cell.sourceRead with
+  | none => cell.valueMean
+  | some read => read.valuePayload
+
 def poleKey {keyDim factorDim valueDim : Nat}
     (cell : SharedCell keyDim factorDim valueDim) (positive : Bool) : Vec keyDim :=
   if positive then vadd cell.keyMean cell.keyContrast
@@ -755,8 +807,8 @@ def poleKey {keyDim factorDim valueDim : Nat}
 
 def poleValue {keyDim factorDim valueDim : Nat}
     (cell : SharedCell keyDim factorDim valueDim) (positive : Bool) : Vec valueDim :=
-  if positive then vadd cell.valueMean cell.valueContrast
-  else vsub cell.valueMean cell.valueContrast
+  if positive then vadd (cellBaseValue cell) cell.valueContrast
+  else vsub (cellBaseValue cell) cell.valueContrast
 
 /-- CMT's equal-mass contrast poles are two atoms generated from one cell. -/
 noncomputable def cmtPoleLogit {keyDim factorDim valueDim : Nat}
