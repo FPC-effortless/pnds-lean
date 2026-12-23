@@ -12,12 +12,14 @@ from foundation.v2.wsua.joint_operator import (
     SharedCell,
     SourceHandle,
     SourceReadWitness,
+    UnifiedLossTerms,
     cell_eligible,
     cmt_pole_logit,
     facpa_score,
     retention_feasible,
     shared_posterior_read,
     two_hop_shared_read,
+    unified_objective,
     source_handle_valid,
     source_reference_allowed,
     shared_cell_base_logit,
@@ -292,6 +294,18 @@ class SharedOperatorTests(unittest.TestCase):
                 first_read, first_posterior,
                 first_read, first_posterior, 1.1
             )
+
+
+    def test_one_training_objective_combines_all_memory_supervision(self):
+        terms = UnifiedLossTerms(
+            token_cross_entropy=1.25,
+            exact_counterfactual=0.8,
+            source_counterfactual=0.4,
+        )
+        expected = 1.25 + 0.03 * 0.8 + 0.03 * 0.4
+        self.assertTrue(isclose(unified_objective(terms), expected, abs_tol=1e-14))
+        self.assertGreaterEqual(unified_objective(terms), terms.token_cross_entropy)
+
 
 
 if __name__ == "__main__":
