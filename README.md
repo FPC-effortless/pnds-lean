@@ -103,3 +103,13 @@ A Lean proof about exact affine scans or scalar convex updates is **not** an
 end-to-end proof of native PyTorch floating-point operation, real-world model
 intelligence or causality. Historical negative outcomes never disappear when
 new improvements are appended.
+
+
+## WSUA Unified formalization v2
+
+The additive WD-1-aligned unified WSUA operator layer is documented in
+[foundation/v2/wsua](foundation/v2/wsua/README.md). It pairs exact-real Lean
+contracts in [PNDS/WSUAUnified.lean](PNDS/WSUAUnified.lean) with an executable
+Python reference and tests. Its status is partial operator formalization:
+whole-model/source refinement, finite-precision behavior, long-context recall,
+and runtime qualification remain open.
