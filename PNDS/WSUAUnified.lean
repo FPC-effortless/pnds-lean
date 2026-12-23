@@ -1341,19 +1341,21 @@ structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDi
     Vec valueDim → Vec keyDim
   synapticEraseGain : ℝ
   synapticEraseGainBounds : 0 ≤ synapticEraseGain ∧ synapticEraseGain ≤ 1
-  synapticEraseDirectionBound : ∀ q z,
-    dot (synapticEraseDirection q z) (synapticEraseDirection q z) ≤ 1
+  synapticEraseDirectionBound :
+    ∀ (q : FactorQuery keyDim factorDim) (z : Vec valueDim),
+      dot (synapticEraseDirection q z) (synapticEraseDirection q z) ≤ 1
   synapticWriteAddress : FactorQuery keyDim factorDim →
     Vec valueDim → Vec keyDim
   synapticWriteTarget : Vec inputDim → FactorQuery keyDim factorDim →
     Vec valueDim → Vec valueDim
   synapticWriteGain : ℝ
   synapticWriteRule : SynapticWriteRule
-  synapticWriteErrorBounds : ∀ q z,
-    0 ≤ 1 - synapticWriteGain *
-      dot (synapticWriteAddress q z) (synapticWriteAddress q z) ∧
-    1 - synapticWriteGain *
-      dot (synapticWriteAddress q z) (synapticWriteAddress q z) ≤ 1
+  synapticWriteErrorBounds :
+    ∀ (q : FactorQuery keyDim factorDim) (z : Vec valueDim),
+      0 ≤ 1 - synapticWriteGain *
+        dot (synapticWriteAddress q z) (synapticWriteAddress q z) ∧
+      1 - synapticWriteGain *
+        dot (synapticWriteAddress q z) (synapticWriteAddress q z) ≤ 1
   recordUpdate : (Fin slots → SharedCell keyDim factorDim valueDim) →
     (Fin slots → Bool) → (Fin slots → ℝ) → Vec valueDim →
     (Fin slots → SharedCell keyDim factorDim valueDim) ×
