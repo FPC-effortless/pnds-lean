@@ -1,0 +1,236 @@
+"""Reference semantics for the one shared WSUA evidence operator.
+
+FACPA, CMT, SET and LRC appear as score factors or support constraints over one
+record table. The associative matrix contributes one sentinel candidate. All
+candidates share one normalized posterior; there are no separate readouts or
+memory-specific normalizers.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from math import exp, isclose, log, tanh
+from typing import Sequence
+
+
+@dataclass(frozen=True)
+class FactorQuery:
+    content: tuple[float, ...]
+    entity: tuple[float, ...]
+    relation: tuple[float, ...]
+
+
+@dataclass(frozen=True)
+class RecordVersion:
+    source_id: int
+    version_id: int
+    valid_from: int
+    valid_until: int
+    known_at: int
+
+
+@dataclass(frozen=True)
+class SourceHandle:
+    source_id: int
+    version_id: int
+    digest: int
+    tokenizer_revision: int
+    token_start: int
+    token_end: int
+    known_at: int
+    permitted: bool
+
+
+@dataclass(frozen=True)
+class QueryScope:
+    source_id: int
+    version_id: int
+    valid_time: int
+    as_of: int
+    exact_only: bool = False
+
+
+@dataclass(frozen=True)
+class SharedCell:
+    key_mean: tuple[float, ...]
+    key_contrast: tuple[float, ...]
+    entity_key: tuple[float, ...]
+    relation_key: tuple[float, ...]
+    value_mean: tuple[float, ...]
+    value_contrast: tuple[float, ...]
+    mass: float
+    lifecycle: RecordVersion
+    handle: SourceHandle | None = None
+
+
+@dataclass(frozen=True)
+class HistorySignal:
+    priority: float = 0.0
+    usage: float = 0.0
+    novelty: float = 0.0
+    interference: float = 0.0
+    retention: float = 0.0
+
+
+@dataclass(frozen=True)
+class ScoreWeights:
+    entity: float = 1.0
+    relation: float = 1.0
+    priority: float = 1.0
+    usage: float = 1.0
+    novelty: float = 1.0
+    interference: float = 1.0
+    retention: float = 1.0
+
+
+@dataclass(frozen=True)
+class RetentionChoice:
+    keep: tuple[bool, ...]
+
+
+def _dot(left: Sequence[float], right: Sequence[float]) -> float:
+    if len(left) != len(right):
+        raise ValueError("dot-product dimensions differ")
+    return sum(a * b for a, b in zip(left, right))
+
+
+def source_handle_valid(
+    handle: SourceHandle, record: RecordVersion, as_of: int
+) -> bool:
+    return (
+        handle.source_id == record.source_id
+        and handle.version_id == record.version_id
+        and handle.tokenizer_revision > 0
+        and handle.token_start < handle.token_end
+        and handle.known_at <= as_of
+        and handle.permitted
+    )
+
+
+def source_reference_allowed(scope: QueryScope, cell: SharedCell) -> bool:
+    if cell.handle is None:
+        return not scope.exact_only
+    return source_handle_valid(cell.handle, cell.lifecycle, scope.as_of)
+
+
+def cell_eligible(scope: QueryScope, cell: SharedCell) -> bool:
+    r = cell.lifecycle
+    return (
+        r.source_id == scope.source_id
+        and r.version_id == scope.version_id
+        and r.valid_from <= scope.valid_time < r.valid_until
+        and r.known_at <= scope.as_of
+        and source_reference_allowed(scope, cell)
+    )
+
+
+def facpa_score(query: FactorQuery, cell: SharedCell) -> float:
+    """Entity and relation factors contribute to the same row score."""
+    return _dot(query.entity, cell.entity_key) + _dot(
+        query.relation, cell.relation_key
+    )
+
+
+def shared_cell_base_logit(
+    weights: ScoreWeights,
+    query: FactorQuery,
+    cell: SharedCell,
+    history: HistorySignal,
+) -> float:
+    return (
+        _dot(query.content, cell.key_mean)
+        + weights.entity * _dot(query.entity, cell.entity_key)
+        + weights.relation * _dot(query.relation, cell.relation_key)
+        + weights.priority * history.priority
+        + weights.usage * history.usage
+        + weights.novelty * history.novelty
+        - weights.interference * history.interference
+        + weights.retention * history.retention
+    )
+
+
+def cmt_pole_logit(
+    weights: ScoreWeights,
+    query: FactorQuery,
+    cell: SharedCell,
+    history: HistorySignal,
+    positive: bool,
+) -> float:
+    if cell.mass <= 0:
+        raise ValueError("CMT cell mass must be positive")
+    base = shared_cell_base_logit(weights, query, cell, history)
+    contrast = _dot(query.content, cell.key_contrast)
+    return base + (contrast if positive else -contrast) + log(cell.mass / 2.0)
+
+
+def retention_feasible(
+    occupied: Sequence[bool],
+    protected: Sequence[bool],
+    choice: RetentionChoice,
+    budget: int,
+) -> bool:
+    if not (len(occupied) == len(protected) == len(choice.keep)):
+        raise ValueError("retention table dimensions differ")
+    if budget < 0:
+        return False
+    return (
+        all(not p or k for p, k in zip(protected, choice.keep))
+        and all(not k or o for o, k in zip(occupied, choice.keep))
+        and sum(choice.keep) <= budget
+    )
+
+
+def shared_posterior_read(
+    query: FactorQuery,
+    weights: ScoreWeights,
+    synaptic_score: float,
+    synaptic_value: Sequence[float],
+    cells: Sequence[SharedCell],
+    histories: Sequence[HistorySignal],
+    occupied: Sequence[bool],
+    scope: QueryScope,
+    retention: RetentionChoice,
+) -> tuple[tuple[float, ...], dict[tuple[str, int | None, bool | None], float]]:
+    """One partition and posterior for the synaptic atom and all eligible poles."""
+    n = len(cells)
+    if not all(len(x) == n for x in (histories, occupied, retention.keep)):
+        raise ValueError("all shared row arrays must have equal length")
+    if not synaptic_value:
+        raise ValueError("synaptic sentinel value must be nonempty")
+
+    candidates: list[tuple[tuple[str, int | None, bool | None], float, tuple[float, ...]]] = [
+        (("synaptic", None, None), synaptic_score, tuple(synaptic_value))
+    ]
+    for i, (cell, history) in enumerate(zip(cells, histories)):
+        if cell_eligible(scope, cell) and occupied[i] and retention.keep[i]:
+            base = shared_cell_base_logit(weights, query, cell, history)
+            contrast = _dot(query.content, cell.key_contrast)
+            candidates.append((
+                ("record", i, False),
+                base - contrast + log(cell.mass / 2.0),
+                tuple(a - b for a, b in zip(cell.value_mean, cell.value_contrast)),
+            ))
+            candidates.append((
+                ("record", i, True),
+                base + contrast + log(cell.mass / 2.0),
+                tuple(a + b for a, b in zip(cell.value_mean, cell.value_contrast)),
+            ))
+
+    width = len(synaptic_value)
+    if any(len(value) != width for _, _, value in candidates):
+        raise ValueError("all shared candidate values must have the same width")
+    # Stable Gibbs normalization; the sentinel is always present.
+    pivot = max(score for _, score, _ in candidates)
+    unnormalized = [exp(score - pivot) for _, score, _ in candidates]
+    partition = sum(unnormalized)
+    posterior = {
+        key: weight / partition
+        for (key, _, _), weight in zip(candidates, unnormalized)
+    }
+    read = tuple(
+        sum(
+            posterior[key] * value[j]
+            for (key, _, value) in candidates
+        )
+        for j in range(width)
+    )
+    return read, posterior
