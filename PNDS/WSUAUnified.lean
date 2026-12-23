@@ -759,7 +759,7 @@ def poleValue {keyDim factorDim valueDim : Nat}
   else vsub cell.valueMean cell.valueContrast
 
 /-- CMT's equal-mass contrast poles are two atoms generated from one cell. -/
-noncomputable noncomputable def cmtPoleLogit {keyDim factorDim valueDim : Nat}
+noncomputable def cmtPoleLogit {keyDim factorDim valueDim : Nat}
     (w : ScoreWeights) (q : FactorQuery keyDim factorDim)
     (cell : SharedCell keyDim factorDim valueDim)
     (history : HistorySignal) (positive : Bool) : ℝ :=
@@ -856,9 +856,9 @@ def atomValue {slots keyDim factorDim valueDim : Nat}
 
 noncomputable def atomWeight {slots keyDim factorDim valueDim : Nat}
     (e : JointEvidence slots keyDim factorDim valueDim)
-    (a : JointAtom slots) : ℝ :=
+    (a : JointAtom slots) : ℝ := by
   classical
-  if atomEligible e a then Real.exp (atomScore e a) else 0
+  exact if atomEligible e a then Real.exp (atomScore e a) else 0
 
 noncomputable def jointPartition {slots keyDim factorDim valueDim : Nat}
     (e : JointEvidence slots keyDim factorDim valueDim) : ℝ :=
@@ -884,9 +884,9 @@ theorem atomWeight_nonneg {slots keyDim factorDim valueDim : Nat}
     (a : JointAtom slots) : 0 ≤ atomWeight e a := by
   classical
   unfold atomWeight
-  split
-  · exact le_of_lt (Real.exp_pos _)
-  · norm_num
+  by_cases h : atomEligible e a
+  · simp [h, le_of_lt (Real.exp_pos (atomScore e a))]
+  · simp [h]
 
 theorem jointPartition_pos {slots keyDim factorDim valueDim : Nat}
     (e : JointEvidence slots keyDim factorDim valueDim) :
