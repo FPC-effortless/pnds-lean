@@ -42,7 +42,7 @@ The functional neuroscience descriptions (COG as active workspace, FACPA-like ad
    \[
    c=a c_L+b c_R+ab(k_L-k_R)(y_L-y_R).
    \]
-   Lean proves preservation of the weighted raw second moment and raw mixed moment when `a+b=1`. The two-pole proxy has the expected mean and variance. This does not prove preservation of arbitrary higher moments, exact key/value records, or non-adjacent merges.
+   Lean proves preservation of the weighted raw second moment and raw mixed moment when `a+b=1`. It also proves the equal-mass CMT two-pole log-partition collapse to `log(n)+a+log(cosh(b))` and the weighted value collapse to `mean+contrast*tanh(b)`, using explicit exponential definitions. This does not prove preservation of arbitrary higher moments, exact key/value records, or non-adjacent merges.
 
 4. **Typed record visibility.**
    A record is eligible only when source ID and version match, valid-time contains the queried world time, and record-time is no later than the as-of time. Future-known facts, wrong sources and wrong versions are excluded by construction. This formalizes a proposed schema contract; the current trained WSUA checkpoint does not yet provide verified lexical source/version identities.
