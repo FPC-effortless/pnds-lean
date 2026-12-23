@@ -162,6 +162,49 @@ def unified_synaptic_operator(
     return residual_write(preconditioned, write_address, target, write_gain)
 
 
+def synaptic_write_by_rule(
+    rule: str,
+    matrix: Matrix,
+    address: Vector,
+    target: Vector,
+    gain: Scalar,
+) -> tuple[tuple[Scalar, ...], ...]:
+    """Select a write law on the same matrix state (baseline or candidate)."""
+    if rule == "additive":
+        rows, columns = _check_matrix(matrix)
+        if len(address) != rows or len(target) != columns:
+            raise ValueError("address/target dimensions do not match matrix")
+        return tuple(
+            tuple(
+                matrix[i][j] + gain * address[i] * target[j]
+                for j in range(columns)
+            )
+            for i in range(rows)
+        )
+    if rule == "predictive_residual":
+        return residual_write(matrix, address, target, gain)
+    raise ValueError("rule must be 'additive' or 'predictive_residual'")
+
+
+def unified_synaptic_operator_with_rule(
+    rule: str,
+    decay: Vector,
+    erase_direction: Vector,
+    write_address: Vector,
+    matrix: Matrix,
+    erase_gain: Scalar,
+    write_gain: Scalar,
+    target: Vector,
+) -> tuple[tuple[Scalar, ...], ...]:
+    """Decay -> erase -> selected write law over the same WSUA matrix."""
+    preconditioned = synaptic_precondition(
+        decay, erase_direction, matrix, erase_gain
+    )
+    return synaptic_write_by_rule(
+        rule, preconditioned, write_address, target, write_gain
+    )
+
+
 def merged_mean(a: Scalar, b: Scalar, left: Scalar, right: Scalar) -> Scalar:
     return a * left + b * right
 
