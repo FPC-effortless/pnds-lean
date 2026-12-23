@@ -17,6 +17,7 @@ from foundation.v2.wsua.joint_operator import (
     facpa_score,
     retention_feasible,
     shared_posterior_read,
+    two_hop_shared_read,
     source_handle_valid,
     source_reference_allowed,
     shared_cell_base_logit,
@@ -223,6 +224,74 @@ class SharedOperatorTests(unittest.TestCase):
         self.assertIn(("record", 0, True), posterior)
         self.assertTrue(isclose(sum(posterior.values()), 1.0))
         self.assertGreater(read[0], 0.0)
+
+    def test_two_hops_mix_posteriors_over_the_same_support(self):
+        first_read, first_posterior = shared_posterior_read(
+            query=self.query,
+            weights=self.weights,
+            synaptic_score=0.0,
+            synaptic_value=(0.0, 0.0),
+            cells=(self.cell,),
+            histories=(self.history,),
+            occupied=(True,),
+            scope=self.scope,
+            retention=RetentionChoice((True,)),
+        )
+        refined = FactorQuery(
+            content=(0.25, 0.75),
+            entity=(0.6, 0.4),
+            relation=(0.2, 0.8),
+        )
+        second_read, second_posterior = shared_posterior_read(
+            query=refined,
+            weights=self.weights,
+            synaptic_score=0.3,
+            synaptic_value=(0.5, -0.5),
+            cells=(self.cell,),
+            histories=(self.history,),
+            occupied=(True,),
+            scope=self.scope,
+            retention=RetentionChoice((True,)),
+        )
+        for gate in (0.0, 0.25, 0.5, 1.0):
+            read, posterior = two_hop_shared_read(
+                first_read, first_posterior,
+                second_read, second_posterior, gate
+            )
+            self.assertEqual(set(posterior), set(first_posterior))
+            self.assertAlmostEqual(sum(posterior.values()), 1.0)
+            expected_read = tuple(
+                (1.0 - gate) * a + gate * b
+                for a, b in zip(first_read, second_read)
+            )
+            self.assertTrue(all(
+                isclose(a, b, rel_tol=1e-13, abs_tol=1e-13)
+                for a, b in zip(read, expected_read)
+            ))
+            for atom in posterior:
+                expected_p = (
+                    (1.0 - gate) * first_posterior[atom]
+                    + gate * second_posterior[atom]
+                )
+                self.assertTrue(isclose(posterior[atom], expected_p, abs_tol=1e-14))
+
+    def test_two_hop_rejects_different_supports_and_unbounded_gate(self):
+        first_read, first_posterior = shared_posterior_read(
+            query=self.query, weights=self.weights,
+            synaptic_score=0.0, synaptic_value=(0.0, 0.0),
+            cells=(self.cell,), histories=(self.history,), occupied=(True,),
+            scope=self.scope, retention=RetentionChoice((True,))
+        )
+        with self.assertRaises(ValueError):
+            two_hop_shared_read(
+                first_read, first_posterior,
+                first_read, {("synaptic", None, None): 1.0}, 0.5
+            )
+        with self.assertRaises(ValueError):
+            two_hop_shared_read(
+                first_read, first_posterior,
+                first_read, first_posterior, 1.1
+            )
 
 
 if __name__ == "__main__":
