@@ -46,7 +46,19 @@ class QueryScope:
     version_id: int
     valid_time: int
     as_of: int
+    query_position: int
     exact_only: bool = False
+
+
+@dataclass(frozen=True)
+class SourceReadWitness:
+    handle: SourceHandle
+    observed_digest: int
+    observed_tokenizer_revision: int
+    observed_start: int
+    observed_end: int
+    key_payload: tuple[float, ...]
+    value_payload: tuple[float, ...]
 
 
 @dataclass(frozen=True)
@@ -60,6 +72,7 @@ class SharedCell:
     mass: float
     lifecycle: RecordVersion
     handle: SourceHandle | None = None
+    source_read: SourceReadWitness | None = None
 
 
 @dataclass(frozen=True)
@@ -94,13 +107,14 @@ def _dot(left: Sequence[float], right: Sequence[float]) -> float:
 
 
 def source_handle_valid(
-    handle: SourceHandle, record: RecordVersion, as_of: int
+    handle: SourceHandle, record: RecordVersion, as_of: int, query_position: int
 ) -> bool:
     return (
         handle.source_id == record.source_id
         and handle.version_id == record.version_id
         and handle.tokenizer_revision > 0
         and handle.token_start < handle.token_end
+        and handle.token_end <= query_position
         and handle.known_at <= as_of
         and handle.permitted
     )
@@ -108,8 +122,33 @@ def source_handle_valid(
 
 def source_reference_allowed(scope: QueryScope, cell: SharedCell) -> bool:
     if cell.handle is None:
+        return cell.source_read is None and not scope.exact_only
+    if (
+        cell.handle.source_id != cell.lifecycle.source_id
+        or cell.handle.version_id != cell.lifecycle.version_id
+    ):
+        return False
+    if cell.source_read is None:
         return not scope.exact_only
-    return source_handle_valid(cell.handle, cell.lifecycle, scope.as_of)
+    read = cell.source_read
+    return (
+        read.handle == cell.handle
+        and source_handle_valid(
+            read.handle, cell.lifecycle, scope.as_of, scope.query_position
+        )
+        and read.observed_digest == read.handle.digest
+        and read.observed_tokenizer_revision == read.handle.tokenizer_revision
+        and read.observed_start == read.handle.token_start
+        and read.observed_end == read.handle.token_end
+    )
+
+
+def cell_base_key(cell: SharedCell) -> tuple[float, ...]:
+    return cell.source_read.key_payload if cell.source_read is not None else cell.key_mean
+
+
+def cell_base_value(cell: SharedCell) -> tuple[float, ...]:
+    return cell.source_read.value_payload if cell.source_read is not None else cell.value_mean
 
 
 def cell_eligible(scope: QueryScope, cell: SharedCell) -> bool:
@@ -137,7 +176,7 @@ def shared_cell_base_logit(
     history: HistorySignal,
 ) -> float:
     return (
-        _dot(query.content, cell.key_mean)
+        _dot(query.content, cell_base_key(cell))
         + weights.entity * _dot(query.entity, cell.entity_key)
         + weights.relation * _dot(query.relation, cell.relation_key)
         + weights.priority * history.priority
@@ -207,12 +246,12 @@ def shared_posterior_read(
             candidates.append((
                 ("record", i, False),
                 base - contrast + log(cell.mass / 2.0),
-                tuple(a - b for a, b in zip(cell.value_mean, cell.value_contrast)),
+                tuple(a - b for a, b in zip(cell_base_value(cell), cell.value_contrast)),
             ))
             candidates.append((
                 ("record", i, True),
                 base + contrast + log(cell.mass / 2.0),
-                tuple(a + b for a, b in zip(cell.value_mean, cell.value_contrast)),
+                tuple(a + b for a, b in zip(cell_base_value(cell), cell.value_contrast)),
             ))
 
     width = len(synaptic_value)
