@@ -262,6 +262,100 @@ theorem decay_then_erase_energy_bound {n : Nat}
     _ ≤ ρ ^ 2 * dot x x :=
       diagonalDecay_energy_bound d x ρ hρ hd0 hdρ
 
+/-- Squared Frobenius energy of a key-by-value associative matrix. -/
+def matrixFrobeniusSq {keyDim valueDim : Nat}
+    (S : SynMatrix keyDim valueDim) : ℝ :=
+  ∑ j, dot (fun i => S i j) (fun i => S i j)
+
+/-- Apply grouped diagonal retention on the key-coordinate (row) axis. -/
+def leftDiagonalDecay {keyDim valueDim : Nat}
+    (d : Fin keyDim → ℝ) (S : SynMatrix keyDim valueDim) :
+    SynMatrix keyDim valueDim :=
+  fun i j => d i * S i j
+
+/-- Apply symmetric rank-one erasure to every value column of the matrix. -/
+def leftRankOneErase {keyDim valueDim : Nat}
+    (e : Vec keyDim) (S : SynMatrix keyDim valueDim) (β : ℝ) :
+    SynMatrix keyDim valueDim :=
+  fun i j => S i j - β * dot e (fun k => S k j) * e i
+
+theorem leftDiagonalDecay_frobenius_bound {keyDim valueDim : Nat}
+    (d : Fin keyDim → ℝ) (S : SynMatrix keyDim valueDim) (ρ : ℝ)
+    (hρ : 0 ≤ ρ)
+    (hd0 : ∀ i, 0 ≤ d i)
+    (hdρ : ∀ i, d i ≤ ρ) :
+    matrixFrobeniusSq (leftDiagonalDecay d S) ≤
+      ρ ^ 2 * matrixFrobeniusSq S := by
+  unfold matrixFrobeniusSq
+  apply Finset.sum_le_sum
+  intro j hj
+  have hcol := diagonalDecay_energy_bound d (fun i => S i j) ρ hρ hd0 hdρ
+  simpa [leftDiagonalDecay, diagonalDecay] using hcol
+
+theorem leftRankOneErase_frobenius_nonexpansive {keyDim valueDim : Nat}
+    (e : Vec keyDim) (S : SynMatrix keyDim valueDim) (β : ℝ)
+    (hβ : 0 ≤ β ∧ β ≤ 1) (he : dot e e ≤ 1) :
+    matrixFrobeniusSq (leftRankOneErase e S β) ≤ matrixFrobeniusSq S := by
+  unfold matrixFrobeniusSq
+  apply Finset.sum_le_sum
+  intro j hj
+  have hcol := rankOneErase_nonexpansive e (fun i => S i j) β hβ he
+  simpa [leftRankOneErase, rankOneErase] using hcol
+
+/-- The single pre-write memory transform used by the unified synaptic
+    operator: grouped decay followed by a symmetric rank-one erase. -/
+def synapticPrecondition {keyDim valueDim : Nat}
+    (d : Fin keyDim → ℝ) (e : Vec keyDim)
+    (S : SynMatrix keyDim valueDim) (β : ℝ) :
+    SynMatrix keyDim valueDim :=
+  leftRankOneErase e (leftDiagonalDecay d S) β
+
+/-- Frobenius-energy bound for the fixed-coefficient pre-write transform. -/
+theorem synapticPrecondition_frobenius_bound {keyDim valueDim : Nat}
+    (d : Fin keyDim → ℝ) (e : Vec keyDim)
+    (S : SynMatrix keyDim valueDim) (ρ β : ℝ)
+    (hρ : 0 ≤ ρ)
+    (hd0 : ∀ i, 0 ≤ d i)
+    (hdρ : ∀ i, d i ≤ ρ)
+    (hβ : 0 ≤ β ∧ β ≤ 1)
+    (he : dot e e ≤ 1) :
+    matrixFrobeniusSq (synapticPrecondition d e S β) ≤
+      ρ ^ 2 * matrixFrobeniusSq S := by
+  calc
+    matrixFrobeniusSq (synapticPrecondition d e S β) ≤
+        matrixFrobeniusSq (leftDiagonalDecay d S) :=
+      leftRankOneErase_frobenius_nonexpansive e (leftDiagonalDecay d S) β hβ he
+    _ ≤ ρ ^ 2 * matrixFrobeniusSq S :=
+      leftDiagonalDecay_frobenius_bound d S ρ hρ hd0 hdρ
+
+/-- Exact decomposition of residual writing into a rank-one post-erase
+    along f followed by the ordinary additive write. -/
+theorem residualWrite_postErase_additive {keyDim valueDim : Nat}
+    (S : SynMatrix keyDim valueDim) (f : Vec keyDim)
+    (y : Vec valueDim) (η : ℝ) (i : Fin keyDim) (j : Fin valueDim) :
+    residualWrite S f y η i j =
+      rankOneErase f (fun k => S k j) η i + η * y j * f i := by
+  simp [residualWrite, rankOneErase, synRead]
+  ring
+
+/-- One unified synaptic matrix operator: decay, erase, then a single
+    predictive-residual write. It is a synaptic-state operator, not the
+    complete recurrent/record/workspace model transition. -/
+def unifiedSynapticOperator {keyDim valueDim : Nat}
+    (d : Fin keyDim → ℝ) (e f : Vec keyDim)
+    (S : SynMatrix keyDim valueDim) (β η : ℝ) (y : Vec valueDim) :
+    SynMatrix keyDim valueDim :=
+  residualWrite (synapticPrecondition d e S β) f y η
+
+theorem unifiedSynapticOperator_address_error {keyDim valueDim : Nat}
+    (d : Fin keyDim → ℝ) (e f : Vec keyDim)
+    (S : SynMatrix keyDim valueDim) (β η : ℝ) (y : Vec valueDim)
+    (j : Fin valueDim) :
+    y j - synRead (unifiedSynapticOperator d e f S β η y) f j =
+      (1 - η * dot f f) *
+        (y j - synRead (synapticPrecondition d e S β) f j) := by
+  exact residualWrite_error (synapticPrecondition d e S β) f y η j
+
 /-- Weighted centroid of two compatible record cells. Weights are normalized
     masses, not arbitrary learned scores. -/
 def mergedMean (a b μL μR : ℝ) : ℝ := a * μL + b * μR
