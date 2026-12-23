@@ -984,7 +984,6 @@ theorem safeNormalize_norm_sq_le_one {n : Nat} (x : Vec n) :
         (1 / Real.sqrt (1 + dot x x)) =
           1 / (1 + dot x x) := by
     field_simp [ne_of_gt hs]
-    nlinarith [hs2]
   have hnorm :
       dot (safeNormalize x) (safeNormalize x) =
         dot x x / (1 + dot x x) := by
@@ -1113,19 +1112,13 @@ theorem jointPartition_pos {slots keyDim factorDim valueDim : Nat}
     0 < jointPartition e := by
   classical
   unfold jointPartition
-  have hnonneg : ∀ a ∈ Finset.univ, 0 ≤ atomWeight e a := by
-    intro a ha
-    exact atomWeight_nonneg e a
   have hsent : 0 < atomWeight e (Sum.inl ()) := by
     simp [atomWeight, atomEligible]
     exact Real.exp_pos _
-  have hle : atomWeight e (Sum.inl ()) ≤
-      ∑ a ∈ Finset.univ, atomWeight e a := by
-    apply Finset.single_le_sum
-    · intro a ha
-      exact hnonneg a ha
-    · simp
-  exact lt_of_lt_of_le hsent (by simpa using hle)
+  apply Finset.sum_pos'
+  · intro a ha
+    exact atomWeight_nonneg e a
+  · exact ⟨Sum.inl (), Finset.mem_univ _, hsent⟩
 
 theorem jointProbability_nonneg {slots keyDim factorDim valueDim : Nat}
     (e : JointEvidence slots keyDim factorDim valueDim)
@@ -1138,8 +1131,10 @@ theorem jointProbability_normalized {slots keyDim factorDim valueDim : Nat}
     ∑ a : JointAtom slots, jointProbability e a = 1 := by
   classical
   unfold jointProbability
-  rw [Finset.sum_div]
-  exact div_self (ne_of_gt (jointPartition_pos e))
+  simp_rw [div_eq_mul_inv]
+  rw [← Finset.sum_mul]
+  change jointPartition e * (jointPartition e)⁻¹ = 1
+  exact mul_inv_cancel₀ (ne_of_gt (jointPartition_pos e))
 
 /-- Re-evaluate the same shared evidence state under a refined query.
     Only query-dependent score/value fields change; the source, version,
@@ -1236,7 +1231,7 @@ theorem twoHop_record_probability_nonneg
   intro side hs
   exact twoHopProbability_nonneg first second α (Sum.inr (i, side)) hα0 hα1
 
-theorem ineligible_record_has_zero_probability {slots keyDim factorDim valueDim : Nat}
+noncomputable theorem ineligible_record_has_zero_probability {slots keyDim factorDim valueDim : Nat}
     (e : JointEvidence slots keyDim factorDim valueDim)
     (i : Fin slots) (hi : ¬ (e.occupied i = true ∧
       e.retention.keep i = true ∧ cellEligible e.scope (e.cells i))) :
@@ -1326,22 +1321,29 @@ structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDi
   retentionBudgetBound : retentionBudget ≤ slots
   selectRetention : SystemState hidden keyDim factorDim valueDim slots →
     FactorQuery keyDim factorDim → RetentionChoice slots
-  retentionValid : ∀ M q,
-    retentionFeasible M.occupied M.isProtected
-      (selectRetention M q) retentionBudget
-  retentionOptimal : ∀ M q alternative,
-    retentionFeasible M.occupied M.isProtected alternative retentionBudget →
-    totalRetentionUtility
-      (fun i => retentionUtility weights q (M.cells i) (M.history i))
-      alternative ≤
-    totalRetentionUtility
-      (fun i => retentionUtility weights q (M.cells i) (M.history i))
-      (selectRetention M q)
-  recordCommitValid : ∀ M rowMass z,
-    let committed := recordUpdate M.cells M.occupied rowMass z
-    (∀ i, M.isProtected i = true →
-        committed.1 i = M.cells i ∧ committed.2 i = true) ∧
-      (Finset.univ.filter (fun i => committed.2 i = true)).card ≤ retentionBudget
+  retentionValid :
+    ∀ (M : SystemState hidden keyDim factorDim valueDim slots)
+      (q : FactorQuery keyDim factorDim),
+      retentionFeasible M.occupied M.isProtected
+        (selectRetention M q) retentionBudget
+  retentionOptimal :
+    ∀ (M : SystemState hidden keyDim factorDim valueDim slots)
+      (q : FactorQuery keyDim factorDim)
+      (alternative : RetentionChoice slots),
+      retentionFeasible M.occupied M.isProtected alternative retentionBudget →
+      totalRetentionUtility
+        (fun i => retentionUtility weights q (M.cells i) (M.history i))
+        alternative ≤
+      totalRetentionUtility
+        (fun i => retentionUtility weights q (M.cells i) (M.history i))
+        (selectRetention M q)
+  recordCommitValid :
+    ∀ (M : SystemState hidden keyDim factorDim valueDim slots)
+      (rowMass : Fin slots → ℝ) (z : Vec valueDim),
+      let committed := recordUpdate M.cells M.occupied rowMass z
+      (∀ i, M.isProtected i = true →
+          committed.1 i = M.cells i ∧ committed.2 i = true) ∧
+        (Finset.univ.filter (fun i => committed.2 i = true)).card ≤ retentionBudget
 
 /-- One mathematical WSUA transition. A single joint posterior read is shared
     by recurrent/workspace evolution, synaptic plasticity, record lifecycle
