@@ -123,9 +123,8 @@ def source_handle_valid(
 def source_reference_allowed(scope: QueryScope, cell: SharedCell) -> bool:
     if cell.handle is None:
         return cell.source_read is None and not scope.exact_only
-    if (
-        cell.handle.source_id != cell.lifecycle.source_id
-        or cell.handle.version_id != cell.lifecycle.version_id
+    if not source_handle_valid(
+        cell.handle, cell.lifecycle, scope.as_of, scope.query_position
     ):
         return False
     if cell.source_read is None:
@@ -133,9 +132,6 @@ def source_reference_allowed(scope: QueryScope, cell: SharedCell) -> bool:
     read = cell.source_read
     return (
         read.handle == cell.handle
-        and source_handle_valid(
-            read.handle, cell.lifecycle, scope.as_of, scope.query_position
-        )
         and read.observed_digest == read.handle.digest
         and read.observed_tokenizer_revision == read.handle.tokenizer_revision
         and read.observed_start == read.handle.token_start
