@@ -750,7 +750,7 @@ theorem mismatched_source_handle_rejected {keyDim factorDim valueDim : Nat}
     ¬ sourceReferenceAllowed scope cell := by
   simp only [sourceReferenceAllowed, hh]
   intro hallowed
-  rcases hallowed with ⟨hsource, hversion, _⟩
+  rcases hallowed.1 with ⟨hsource, hversion, _, _, _, _, _⟩
   rcases hwrong with hs | hv
   · exact hs hsource
   · exact hv hversion
