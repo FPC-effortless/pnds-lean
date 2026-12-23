@@ -44,3 +44,32 @@ Status vocabulary: **PROVED_LEAN_EXACT_REAL**, **PYTHON_REFERENCE_TESTED**, **SO
 | WSUA-M021 | One transition sharing the same posterior read across all state updates | Parameterized Lean system-step schema implemented; CI pending | Refine concrete COG, WD-1 synaptic, record, history and decoder maps; prove read-before-write and checkpoint/optimizer parity |
 
 The term "implemented" in this table means a mathematical definition or theorem exists in the Lean source. It does not claim an integrated trained WSUA model, a validated external LRC runtime or a scientific capability result.
+
+
+## Joint operator CI-verified contracts
+
+The following M016–M021 contracts were compiled by Lean and included in the axiom audit in run [51464784451](https://github.com/FPC-effortless/pnds-lean/actions/runs/51464784451), commit 73c157636851618303bcb9de59e00d6273136580:
+
+| ID | Mathematical scope | Verified result | Remaining qualification |
+|---|---|---|---|
+| WSUA-M016 | FACPA entity/relation factor product in a shared row score | Exact exponential factorization | Learned projections, scale and collision behavior against trained source |
+| WSUA-M017 | CMT equal-mass cell pole logits and value collapse | Exact log-cosh/tanh identities | Native score convention, mass calibration and global source normalization |
+| WSUA-M018 | SET retention feasibility | Protected rows retained; occupied-only; cardinality bounded | A concrete optimizer, utility calibration, ties, overflow and lifecycle implementation |
+| WSUA-M019 | LRC same-row source/version/time gate | Metadata eligibility and mismatch rejection | Digest verification, source bytes, tokenizer span, authorization and strict-prefix refinement |
+| WSUA-M020 | One posterior over synaptic atom plus eligible row poles | Partition strictly positive; posterior nonnegative and normalized; ineligible rows have zero probability | PyTorch/source refinement and finite-precision normalization |
+| WSUA-M021 | One shared state transition | Same query/read/posterior supplied to recurrent, synaptic, record and history update maps; cursor increments once | Concrete source maps, gradients, read-before-write, optimizer and checkpoint parity |
+
+CI also passed 9 foundation tests, 12 variant-math tests, 24 WSUA reference tests and 8 joint-operator tests. The build output contained no sorry. The theorem audit reports only Lean's standard foundational axioms for the joint theorems.
+
+## Next unified-system proof obligations
+
+| ID | Mathematical scope | Status | Required proof or evidence |
+|---|---|---|---|
+| WSUA-M022 | COG two-hop query refinement over the same old state and record support | OPEN | Define the first joint posterior/read, refine one query from that read, define the second joint posterior/read, and prove bounded convex combination normalization and scale invariants |
+| WSUA-M023 | LRC authenticated source-read witness on the same shared row | OPEN | Carry source digest/tokenizer/span proof, availability and permission; prove exact-only queries reject missing, mismatched, or non-prior spans |
+| WSUA-M024 | One shared training objective | OPEN | Bind token CE and exact/source counterfactual terms to the same state trajectory; prove nonnegative weighted objective and source-level forward/gradient correspondence |
+| WSUA-M025 | Complete retention decision | PARTIAL | Feasible-set theorem is proved; define the utility functional and return an actual maximizing selection with tie-break semantics |
+| WSUA-M026 | Full record lifecycle transition | OPEN | Prove mass/coverage conservation, version supersession, protected overflow, tombstones, expiry, merge legality and restoration |
+| WSUA-M027 | Full one-step PyTorch refinement | OPEN | Relate the concrete projections, two-hop reads, shared score, record commit, synaptic update, decoder and optimizer to the Lean transition |
+
+The CI-verification receipt applies to M016–M021 only. It does not prove M022–M027 or the behavior of a trained model.
