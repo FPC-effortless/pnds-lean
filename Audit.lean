@@ -115,6 +115,16 @@ import PNDS.WSUAUnified
 #check @PNDS.WSUAUnified.Joint.jointProbability_normalized
 #check @PNDS.WSUAUnified.Joint.ineligible_record_has_zero_probability
 #check @PNDS.WSUAUnified.Joint.systemStep_advances_one_event
+#check @PNDS.WSUAUnified.Joint.sourceReadVisible
+#check @PNDS.WSUAUnified.Joint.evidenceAtQuery
+#check @PNDS.WSUAUnified.Joint.atomEligible_evidenceAtQuery
+#check @PNDS.WSUAUnified.Joint.twoHopProbability_nonneg
+#check @PNDS.WSUAUnified.Joint.twoHopProbability_normalized
+#check @PNDS.WSUAUnified.Joint.twoHop_gate_coefficients_sum
+#check @PNDS.WSUAUnified.Joint.twoHop_gate_coefficients_nonneg
+#check @PNDS.WSUAUnified.Joint.twoHop_record_probability_nonneg
+#check @PNDS.WSUAUnified.Joint.unifiedObjective_dominates_token_loss
+#check @PNDS.WSUAUnified.Joint.unifiedObjective_nonneg
 #check @PNDS.WSUAUnified.Joint.atomEligible_evidenceAtQuery
 #check @PNDS.WSUAUnified.Joint.twoHopProbability_nonneg
 #check @PNDS.WSUAUnified.Joint.twoHopProbability_normalized
@@ -158,6 +168,13 @@ import PNDS.WSUAUnified
 #print axioms PNDS.WSUAUnified.Joint.jointProbability_normalized
 #print axioms PNDS.WSUAUnified.Joint.ineligible_record_has_zero_probability
 #print axioms PNDS.WSUAUnified.Joint.systemStep_advances_one_event
+#print axioms PNDS.WSUAUnified.Joint.sourceReadVisible
+#print axioms PNDS.WSUAUnified.Joint.atomEligible_evidenceAtQuery
+#print axioms PNDS.WSUAUnified.Joint.twoHopProbability_nonneg
+#print axioms PNDS.WSUAUnified.Joint.twoHopProbability_normalized
+#print axioms PNDS.WSUAUnified.Joint.twoHop_record_probability_nonneg
+#print axioms PNDS.WSUAUnified.Joint.unifiedObjective_dominates_token_loss
+#print axioms PNDS.WSUAUnified.Joint.unifiedObjective_nonneg
 #print axioms PNDS.WSUAUnified.Joint.atomEligible_evidenceAtQuery
 #print axioms PNDS.WSUAUnified.Joint.twoHopProbability_nonneg
 #print axioms PNDS.WSUAUnified.Joint.twoHopProbability_normalized
