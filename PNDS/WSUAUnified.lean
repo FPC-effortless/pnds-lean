@@ -810,6 +810,15 @@ def poleValue {keyDim factorDim valueDim : Nat}
   if positive then vadd (cellBaseValue cell) cell.valueContrast
   else vsub (cellBaseValue cell) cell.valueContrast
 
+/-- The total score of a compressed cell after summing its two CMT
+    poles. This is the exact row evidence score, not an independent SET head. -/
+noncomputable def sharedCellCollapsedLogit {keyDim factorDim valueDim : Nat}
+    (w : ScoreWeights) (q : FactorQuery keyDim factorDim)
+    (cell : SharedCell keyDim factorDim valueDim)
+    (history : HistorySignal) : ℝ :=
+  Real.log cell.mass + sharedCellBaseLogit w q cell history +
+    Real.log (expCosh (dot q.content cell.keyContrast))
+
 /-- CMT's equal-mass contrast poles are two atoms generated from one cell. -/
 noncomputable def cmtPoleLogit {keyDim factorDim valueDim : Nat}
     (w : ScoreWeights) (q : FactorQuery keyDim factorDim)
@@ -854,6 +863,48 @@ def retentionFeasible {slots : Nat}
   (∀ i, isProtected i = true → choice.keep i = true) ∧
   (∀ i, choice.keep i = true → occupied i = true) ∧
   (Finset.univ.filter (fun i => choice.keep i = true)).card ≤ budget
+
+/-- Utility of a shared row for the current query. It is exactly the
+    cell-level log partition score used by the joint posterior. SET therefore
+    ranks rows using the same FACPA/CMT/content/history energy. -/
+noncomputable def retentionUtility {keyDim factorDim valueDim : Nat}
+    (w : ScoreWeights) (q : FactorQuery keyDim factorDim)
+    (cell : SharedCell keyDim factorDim valueDim)
+    (history : HistorySignal) : ℝ :=
+  sharedCellCollapsedLogit w q cell history
+
+def totalRetentionUtility {slots : Nat}
+    (scores : Fin slots → ℝ) (choice : RetentionChoice slots) : ℝ :=
+  ∑ i : Fin slots, if choice.keep i then scores i else 0
+
+/-- A valid SET decision is feasible and maximizes the current shared evidence
+    utility over every feasible selection under the same hard slot budget. -/
+def retentionOptimal {slots : Nat}
+    (occupied isProtected : Fin slots → Bool)
+    (scores : Fin slots → ℝ) (choice : RetentionChoice slots)
+    (budget : Nat) : Prop :=
+  retentionFeasible occupied isProtected choice budget ∧
+  ∀ alternative, retentionFeasible occupied isProtected alternative budget →
+    totalRetentionUtility scores alternative ≤
+      totalRetentionUtility scores choice
+
+theorem retentionOptimal_is_feasible {slots : Nat}
+    (occupied isProtected : Fin slots → Bool)
+    (scores : Fin slots → ℝ) (choice : RetentionChoice slots)
+    (budget : Nat)
+    (h : retentionOptimal occupied isProtected scores choice budget) :
+    retentionFeasible occupied isProtected choice budget :=
+  h.1
+
+theorem retentionOptimal_maximizes {slots : Nat}
+    (occupied isProtected : Fin slots → Bool)
+    (scores : Fin slots → ℝ) (choice alternative : RetentionChoice slots)
+    (budget : Nat)
+    (h : retentionOptimal occupied isProtected scores choice budget)
+    (ha : retentionFeasible occupied isProtected alternative budget) :
+    totalRetentionUtility scores alternative ≤
+      totalRetentionUtility scores choice :=
+  h.2 alternative ha
 
 theorem retention_respects_budget {slots : Nat}
     (occupied isProtected : Fin slots → Bool)
@@ -1159,9 +1210,19 @@ structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDi
     (Fin slots → ℝ) → Vec valueDim → Fin slots → HistorySignal
   decode : Vec hidden → Vec hidden → Vec valueDim → Vec outputDim
   retentionBudget : Nat
-  selectRetention : SystemState hidden keyDim factorDim valueDim slots → RetentionChoice slots
-  retentionValid : ∀ M, retentionFeasible M.occupied M.isProtected
-    (selectRetention M) retentionBudget
+  selectRetention : SystemState hidden keyDim factorDim valueDim slots →
+    FactorQuery keyDim factorDim → RetentionChoice slots
+  retentionValid : ∀ M q,
+    retentionFeasible M.occupied M.isProtected
+      (selectRetention M q) retentionBudget
+  retentionOptimal : ∀ M q alternative,
+    retentionFeasible M.occupied M.isProtected alternative retentionBudget →
+    totalRetentionUtility
+      (fun i => retentionUtility weights q (M.cells i) (M.history i))
+      alternative ≤
+    totalRetentionUtility
+      (fun i => retentionUtility weights q (M.cells i) (M.history i))
+      (selectRetention M q)
 
 /-- One mathematical WSUA transition. A single joint posterior read is shared
     by recurrent/workspace evolution, synaptic plasticity, record lifecycle
@@ -1174,8 +1235,9 @@ noncomputable def systemStep
     SystemState hidden keyDim factorDim valueDim slots × Vec outputDim := by
   let q1 := K.makeQuery M.recurrent M.workspace x
   let scope := K.makeScope x
-  let retention : RetentionChoice slots := K.selectRetention M
-  have _hRetention := K.retentionValid M
+  let retention : RetentionChoice slots := K.selectRetention M q1
+  have _hRetention := K.retentionValid M q1
+  have _hRetentionOptimal := K.retentionOptimal M q1
   have _hHopMix := K.hopMixBounds
   let evidence1 : JointEvidence slots keyDim factorDim valueDim :=
     { query := q1
