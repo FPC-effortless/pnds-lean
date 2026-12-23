@@ -960,6 +960,68 @@ theorem retention_preserves_protected {slots : Nat}
     choice.keep i = true :=
   h.1 i hp
 
+/-- Project the shared value read back into the content-query coordinate
+    system. This is a learned linear map, not an independent memory reader. -/
+def projectValueToKey {keyDim valueDim : Nat}
+    (P : Fin valueDim → Fin keyDim → ℝ) (z : Vec valueDim) :
+    Vec keyDim :=
+  fun k => ∑ v : Fin valueDim, z v * P v k
+
+/-- Stable radial normalization. The added unit mass in the denominator
+    keeps the map defined even for the zero vector. -/
+noncomputable def safeNormalize {n : Nat} (x : Vec n) : Vec n :=
+  vsmul (1 / Real.sqrt (1 + dot x x)) x
+
+theorem safeNormalize_norm_sq_le_one {n : Nat} (x : Vec n) :
+    dot (safeNormalize x) (safeNormalize x) ≤ 1 := by
+  have hx : 0 ≤ dot x x := dot_self_nonneg x
+  have hden : 0 < 1 + dot x x := by linarith
+  have hs : 0 < Real.sqrt (1 + dot x x) := Real.sqrt_pos.2 hden
+  have hs2 : (Real.sqrt (1 + dot x x)) ^ 2 = 1 + dot x x :=
+    Real.sq_sqrt (by linarith)
+  have hscale :
+      (1 / Real.sqrt (1 + dot x x)) *
+        (1 / Real.sqrt (1 + dot x x)) =
+          1 / (1 + dot x x) := by
+    field_simp [ne_of_gt hs]
+    nlinarith [hs2]
+  have hnorm :
+      dot (safeNormalize x) (safeNormalize x) =
+        dot x x / (1 + dot x x) := by
+    unfold safeNormalize
+    calc
+      dot (vsmul (1 / Real.sqrt (1 + dot x x)) x)
+          (vsmul (1 / Real.sqrt (1 + dot x x)) x) =
+        (1 / Real.sqrt (1 + dot x x)) *
+          (1 / Real.sqrt (1 + dot x x)) * dot x x := by
+            rw [dot_smul_left, dot_smul_right]
+            ring
+      _ = dot x x / (1 + dot x x) := by
+            rw [hscale]
+            ring
+  rw [hnorm]
+  exact (div_le_iff₀ hden).2 (by linarith)
+
+/-- COG's second-hop query is a projected correction to the same content
+    query, followed by stable normalization. Entity and relation factors
+    remain coordinates of the same query object. -/
+noncomputable def cogTwoHopRefine {keyDim factorDim valueDim : Nat}
+    (q : FactorQuery keyDim factorDim)
+    (P : Fin valueDim → Fin keyDim → ℝ)
+    (z : Vec valueDim) (γ : ℝ) : FactorQuery keyDim factorDim :=
+  { q with content :=
+      safeNormalize (vadd q.content (vsmul γ (projectValueToKey P z))) }
+
+theorem cogTwoHopRefine_content_norm_sq_le_one
+    {keyDim factorDim valueDim : Nat}
+    (q : FactorQuery keyDim factorDim)
+    (P : Fin valueDim → Fin keyDim → ℝ)
+    (z : Vec valueDim) (γ : ℝ) :
+    dot (cogTwoHopRefine q P z γ).content
+      (cogTwoHopRefine q P z γ).content ≤ 1 := by
+  simp [cogTwoHopRefine]
+  exact safeNormalize_norm_sq_le_one _
+
 /-- All evidence competes in one finite support. Sum.inl is the single
     synaptic-matrix read; Sum.inr is one contrast pole of a shared record row. -/
 abbrev JointAtom (slots : Nat) := Sum Unit (Fin slots × Bool)
@@ -1222,8 +1284,9 @@ structure SystemState (hidden keyDim factorDim valueDim slots : Nat) where
 structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDim : Nat) where
   makeQuery : Vec hidden → Vec hidden → Vec inputDim →
     FactorQuery keyDim factorDim
-  refineQuery : FactorQuery keyDim factorDim → Vec valueDim →
-    FactorQuery keyDim factorDim
+  refinementProjection : Fin valueDim → Fin keyDim → ℝ
+  refinementGain : ℝ
+  refinementGainBounds : 0 ≤ refinementGain ∧ refinementGain ≤ 1
   makeScope : Vec inputDim → QueryScope
   weights : ScoreWeights
   hopMix : ℝ
@@ -1284,7 +1347,7 @@ noncomputable def systemStep
       synapticScore := K.synapticScore M.synaptic q1
       synapticValue := K.synapticValue M.synaptic q1 }
   let z1 := jointRead evidence1
-  let q2 := K.refineQuery q1 z1
+  let q2 := cogTwoHopRefine q1 K.refinementProjection z1 K.refinementGain
   let evidence2 : JointEvidence slots keyDim factorDim valueDim :=
     evidenceAtQuery evidence1 q2
       (K.synapticScore M.synaptic q2) (K.synapticValue M.synaptic q2)
