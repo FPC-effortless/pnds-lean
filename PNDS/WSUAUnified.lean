@@ -640,25 +640,6 @@ structure SourceHandle where
   permitted : Bool
   deriving DecidableEq, Repr
 
-def sourceHandleValid (h : SourceHandle) (r : RecordVersion)
-    (asOf queryPosition : Nat) : Prop :=
-  h.sourceId = r.sourceId ∧
-  h.versionId = r.versionId ∧
-  0 < h.tokenizerRevision ∧
-  h.tokenStart < h.tokenEnd ∧
-  h.tokenEnd ≤ queryPosition ∧
-  h.knownAt ≤ asOf ∧
-  h.permitted = true
-
-def sourceReadVisible {keyDim valueDim : Nat}
-    (scope : QueryScope) (record : RecordVersion)
-    (read : SourceReadWitness keyDim valueDim) : Prop :=
-  sourceHandleValid read.handle record scope.asOf scope.queryPosition ∧
-  read.digestMatches ∧
-  read.tokenizerMatches ∧
-  read.startMatches ∧
-  read.endMatches
-
 /-- One read witness returned by the external source verifier. The vectors
     are the ordinary WSUA key/value projections of this source span, not a
     second neural memory. The verifier is a trusted boundary: Lean checks the
@@ -685,6 +666,25 @@ structure QueryScope where
   queryPosition : Nat
   exactOnly : Bool
   deriving DecidableEq, Repr
+
+def sourceHandleValid (h : SourceHandle) (r : RecordVersion)
+    (asOf queryPosition : Nat) : Prop :=
+  h.sourceId = r.sourceId ∧
+  h.versionId = r.versionId ∧
+  0 < h.tokenizerRevision ∧
+  h.tokenStart < h.tokenEnd ∧
+  h.tokenEnd ≤ queryPosition ∧
+  h.knownAt ≤ asOf ∧
+  h.permitted = true
+
+def sourceReadVisible {keyDim valueDim : Nat}
+    (scope : QueryScope) (record : RecordVersion)
+    (read : SourceReadWitness keyDim valueDim) : Prop :=
+  sourceHandleValid read.handle record scope.asOf scope.queryPosition ∧
+  read.digestMatches ∧
+  read.tokenizerMatches ∧
+  read.startMatches ∧
+  read.endMatches
 
 /-- One shared record cell. A CMT cell stores its centroid and contrast in
     the same key/value coordinates. It does not create another archive. -/
