@@ -1,0 +1,90 @@
+{
+  "schema": "pnds.wsua.unified.math.v2",
+  "variant_id": "WSUA-UNIFIED-MATH-001",
+  "version": "2.0.0",
+  "status": "PARTIAL_OPERATOR_FORMALIZATION",
+  "authority": {
+    "mathematics": "FPC-effortless/pnds-lean",
+    "implementation_and_empirical_evidence": "FPC-effortless/woyengi-research-evidence"
+  },
+  "source_snapshot": {
+    "repository": "FPC-effortless/woyengi-research-evidence",
+    "commit": "531b5c0b78006e0bb48c8858ebc5af8f3dfe8e4a",
+    "commit_date_utc": "2026-12-23T20:33:53Z"
+  },
+  "source_files": [
+    {
+      "path": "research/SUA-WD1-ALIGNED-001/ARCHITECTURAL-CONTRACT.md",
+      "git_blob_sha": "c2a35f258be67275f1b08c409ecea320a32e1cf3",
+      "role": "canonical_WD1_aligned_WSUA_contract"
+    },
+    {
+      "path": "research/SUA-WD1-ALIGNED-001/UNIFIED-EVOLUTION-ARCHITECTURAL-AUDIT-AND-EVOLUTION.md",
+      "git_blob_sha": "22e0552d0a81dc462e8d04d87e808cf5f798b7a0",
+      "role": "unified_product_state_and_full_candidate_audit"
+    },
+    {
+      "path": "research/SUA-WD1-ALIGNED-001/ALGEBRAIC-OPERATOR-CONSOLIDATION.md",
+      "git_blob_sha": "7a4e3a5ab77e2464e9946cdc7f6f68c8a04715a0",
+      "role": "residual_write_and_operator_consolidation"
+    },
+    {
+      "path": "research/SUA-WD1-ALIGNED-001/WSUA-TINY-SHAKESPEARE-STATEFUL-SOURCE.py",
+      "git_blob_sha": "ee912d2acfe79e75a8ca389d730cb651b4794490",
+      "role": "trained_WD1_aligned_WSUA_reference_source_only"
+    },
+    {
+      "path": "research/SUA-WD1-ALIGNED-001/UNIFIED-EVOLUTION-ALGEBRAIC-RESIDUAL-WRITE-STAGED-SOURCE-BUNDLE.json",
+      "git_blob_sha": "ff43edf97be9936b65b1a2717329cd34542549f9",
+      "role": "candidate_static_math_and_source_stage_receipt"
+    },
+    {
+      "path": "research/ALGEBRAIC-COMPUTE-MULTIPLICATION-OPERATING-PROTOCOL.md",
+      "git_blob_sha": "29029ee186f9254e2a007f2b688ab86e1fb29f47",
+      "role": "cross_cutting_equivalence_and_evidence_policy"
+    }
+  ],
+  "formulations": {
+    "lean": {
+      "path": "PNDS/WSUAUnified.lean",
+      "namespace": "PNDS.WSUAUnified"
+    },
+    "python": {
+      "path": "foundation/v2/wsua/wsua_math.py",
+      "tests": "tests/test_wsua_math.py",
+      "scope": "reference_operators_only_not_trained_source_reconstruction"
+    }
+  },
+  "formalized_contracts": [
+    "residual_write_address_error_factor",
+    "residual_write_orthogonal_query_invariance",
+    "rank_one_erase_energy_identity_and_bound",
+    "diagonal_decay_energy_bound",
+    "decay_then_erase_vector_energy_bound",
+    "weighted_variance_merge_raw_second_moment",
+    "weighted_covariance_merge_raw_mixed_moment",
+    "record_source_version_bitemporal_visibility",
+    "unified_product_state_and_fixed_slot_type",
+    "zero_contrast_pole_identity"
+  ],
+  "open_contracts": [
+    "full_unified_transition",
+    "full_source_to_Lean_Python_refinement",
+    "read_before_write_full_graph",
+    "nonlinear_recurrence_stability_and_retention",
+    "legal_full_WSUA_parallel_scan",
+    "CMT_log_cosh_pair_collapse",
+    "FACPA_address_factorization_and_collision_bound",
+    "SET_selection_and_lifecycle_gradient",
+    "full_model_training_and_gradient_equivalence",
+    "finite_precision_and_hardware_cost",
+    "empirical_exact_recall_and_cost_per_successful_task"
+  ],
+  "non_claims": [
+    "no_full_model_Lean_proof",
+    "no_trained_checkpoint_qualification",
+    "no_floating_point_equivalence",
+    "no_recall_or_intelligence_guarantee",
+    "no_speedup_or_compute_multiplier"
+  ]
+}
