@@ -726,8 +726,7 @@ def sourceReferenceAllowed {keyDim factorDim valueDim : Nat}
   | none =>
       cell.sourceRead = none ∧ scope.exactOnly = false
   | some h =>
-      h.sourceId = cell.lifecycle.sourceId ∧
-      h.versionId = cell.lifecycle.versionId ∧
+      sourceHandleValid h cell.lifecycle scope.asOf scope.queryPosition ∧
       match cell.sourceRead with
       | none => scope.exactOnly = false
       | some read =>
