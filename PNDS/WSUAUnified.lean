@@ -1085,6 +1085,40 @@ theorem ineligible_record_has_zero_probability {slots keyDim factorDim valueDim 
   unfold jointProbability atomWeight atomEligible
   simp [hi]
 
+/-- One training objective for the shared WSUA trajectory.
+    The auxiliary exact/source counterfactual terms are applied to the same
+    model trajectory; they are not independent architecture-specific losses. -/
+structure UnifiedLossTerms where
+  tokenCrossEntropy : ℝ
+  exactCounterfactual : ℝ
+  sourceCounterfactual : ℝ
+
+def unifiedObjective (terms : UnifiedLossTerms) : ℝ :=
+  terms.tokenCrossEntropy +
+    (3 / 100 : ℝ) * terms.exactCounterfactual +
+    (3 / 100 : ℝ) * terms.sourceCounterfactual
+
+theorem unifiedObjective_dominates_token_loss
+    (terms : UnifiedLossTerms)
+    (hExact : 0 ≤ terms.exactCounterfactual)
+    (hSource : 0 ≤ terms.sourceCounterfactual) :
+    terms.tokenCrossEntropy ≤ unifiedObjective terms := by
+  unfold unifiedObjective
+  have hw : 0 ≤ (3 / 100 : ℝ) := by norm_num
+  nlinarith [
+    mul_nonneg hw hExact,
+    mul_nonneg hw hSource
+  ]
+
+theorem unifiedObjective_nonneg
+    (terms : UnifiedLossTerms)
+    (hToken : 0 ≤ terms.tokenCrossEntropy)
+    (hExact : 0 ≤ terms.exactCounterfactual)
+    (hSource : 0 ≤ terms.sourceCounterfactual) :
+    0 ≤ unifiedObjective terms := by
+  have hmain := unifiedObjective_dominates_token_loss terms hExact hSource
+  linarith
+
 /-- One state contains recurrent workspace, the one synaptic matrix, one
     shared typed/moment record table, and bounded per-row statistics. -/
 structure SystemState (hidden keyDim factorDim valueDim slots : Nat) where
