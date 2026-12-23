@@ -8,6 +8,7 @@ import PNDS.Statistics
 import PNDS.Causal
 import PNDS.UnifiedTACOSM
 import PNDS.TACOSMVariantContracts
+import PNDS.WSUAUnified
 
 /- Axiom audit. CI fails if any proof in the PNDS tree depends on an admitted
    goal, and prints the axioms of each top-level theorem so that hidden
@@ -78,3 +79,37 @@ import PNDS.TACOSMVariantContracts
 #print axioms PNDS.VariantContracts.bitemporal_known_after_record_start
 #print axioms PNDS.VariantContracts.weightedWindow_zero
 #print axioms PNDS.VariantContracts.edgeDiscrepancy_nonnegative
+
+
+/-! Unified WSUA exact-real operator contracts; full graph/source refinement remains OPEN. -/
+#check @PNDS.WSUAUnified.synRead_residualWrite
+#check @PNDS.WSUAUnified.residualWrite_error
+#check @PNDS.WSUAUnified.residualWrite_exact_on_unit_address
+#check @PNDS.WSUAUnified.residualWrite_preserves_orthogonal_query
+#check @PNDS.WSUAUnified.residualWrite_error_contract
+#check @PNDS.WSUAUnified.rankOneErase_energy
+#check @PNDS.WSUAUnified.rankOneErase_nonexpansive
+#check @PNDS.WSUAUnified.diagonalDecay_energy_bound
+#check @PNDS.WSUAUnified.decay_then_erase_energy_bound
+#check @PNDS.WSUAUnified.merge_second_moment
+#check @PNDS.WSUAUnified.merge_mixed_moment
+#check @PNDS.WSUAUnified.equal_two_pole_mean
+#check @PNDS.WSUAUnified.equal_two_pole_variance
+#check @PNDS.WSUAUnified.recordVisible_rejects_future_known_fact
+#check @PNDS.WSUAUnified.zero_contrast_pole_identity
+
+#print axioms PNDS.WSUAUnified.synRead_residualWrite
+#print axioms PNDS.WSUAUnified.residualWrite_error
+#print axioms PNDS.WSUAUnified.residualWrite_exact_on_unit_address
+#print axioms PNDS.WSUAUnified.residualWrite_preserves_orthogonal_query
+#print axioms PNDS.WSUAUnified.residualWrite_error_contract
+#print axioms PNDS.WSUAUnified.rankOneErase_energy
+#print axioms PNDS.WSUAUnified.rankOneErase_nonexpansive
+#print axioms PNDS.WSUAUnified.diagonalDecay_energy_bound
+#print axioms PNDS.WSUAUnified.decay_then_erase_energy_bound
+#print axioms PNDS.WSUAUnified.merge_second_moment
+#print axioms PNDS.WSUAUnified.merge_mixed_moment
+#print axioms PNDS.WSUAUnified.equal_two_pole_mean
+#print axioms PNDS.WSUAUnified.equal_two_pole_variance
+#print axioms PNDS.WSUAUnified.recordVisible_rejects_future_known_fact
+#print axioms PNDS.WSUAUnified.zero_contrast_pole_identity
