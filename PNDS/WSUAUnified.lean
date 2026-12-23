@@ -835,12 +835,39 @@ theorem cmt_cell_log_partition {keyDim factorDim valueDim : Nat}
     (history : HistorySignal) (hmass : 0 < cell.mass) :
     Real.log (Real.exp (cmtPoleLogit w q cell history true) +
       Real.exp (cmtPoleLogit w q cell history false)) =
-      Real.log cell.mass + sharedCellBaseLogit w q cell history +
-        Real.log (expCosh (dot q.content cell.keyContrast)) := by
-  simpa [cmtPoleLogit, twoPoleLogPartition] using
+      sharedCellCollapsedLogit w q cell history := by
+  simpa [cmtPoleLogit, twoPoleLogPartition, sharedCellCollapsedLogit] using
     (twoPole_log_partition_collapse (n := cell.mass) hmass
       (sharedCellBaseLogit w q cell history)
       (dot q.content cell.keyContrast))
+
+/-- An authenticated source-read witness can only refer to tokens strictly
+    before the current query cursor (tokenEnd is exclusive). -/
+theorem sourceRead_strict_prefix {keyDim valueDim : Nat}
+    (scope : QueryScope) (record : RecordVersion)
+    (read : SourceReadWitness keyDim valueDim)
+    (h : sourceReadVisible scope record read) :
+    read.handle.tokenEnd ≤ scope.queryPosition := by
+  rcases h with ⟨hhandle, _, _, _, _⟩
+  rcases hhandle with ⟨_, _, _, _, hprefix, _, _⟩
+  exact hprefix
+
+/-- A present external payload replaces the base centroid inside the same
+    shared row; it is not returned on a separate output path. -/
+theorem sourceRead_base_value {keyDim factorDim valueDim : Nat}
+    (cell : SharedCell keyDim factorDim valueDim)
+    (read : SourceReadWitness keyDim valueDim)
+    (h : cell.sourceRead = some read) :
+    cellBaseValue cell = read.valuePayload := by
+  simp [cellBaseValue, h]
+
+theorem sourceRead_base_key {keyDim factorDim valueDim : Nat}
+    (cell : SharedCell keyDim factorDim valueDim)
+    (read : SourceReadWitness keyDim valueDim)
+    (h : cell.sourceRead = some read) :
+    cellBaseKey cell = read.keyPayload := by
+  simp [cellBaseKey, h]
+
 
 theorem cmt_cell_value_collapse {keyDim factorDim valueDim : Nat}
     (w : ScoreWeights) (q : FactorQuery keyDim factorDim)
