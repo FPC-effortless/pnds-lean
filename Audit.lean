@@ -104,6 +104,17 @@ import PNDS.WSUAUnified
 #check @PNDS.WSUAUnified.twoPole_partition_factor
 #check @PNDS.WSUAUnified.twoPole_log_partition_collapse
 #check @PNDS.WSUAUnified.twoPole_value_collapse
+#check @PNDS.WSUAUnified.Joint.mismatched_source_handle_rejected
+#check @PNDS.WSUAUnified.Joint.facpa_exponential_factorization
+#check @PNDS.WSUAUnified.Joint.cmt_cell_log_partition
+#check @PNDS.WSUAUnified.Joint.cmt_cell_value_collapse
+#check @PNDS.WSUAUnified.Joint.retention_respects_budget
+#check @PNDS.WSUAUnified.Joint.retention_preserves_protected
+#check @PNDS.WSUAUnified.Joint.jointPartition_pos
+#check @PNDS.WSUAUnified.Joint.jointProbability_nonneg
+#check @PNDS.WSUAUnified.Joint.jointProbability_normalized
+#check @PNDS.WSUAUnified.Joint.ineligible_record_has_zero_probability
+#check @PNDS.WSUAUnified.Joint.systemStep_advances_one_event
 #check @PNDS.WSUAUnified.recordVisible_rejects_future_known_fact
 #check @PNDS.WSUAUnified.zero_contrast_pole_identity
 
@@ -128,5 +139,16 @@ import PNDS.WSUAUnified
 #print axioms PNDS.WSUAUnified.twoPole_partition_factor
 #print axioms PNDS.WSUAUnified.twoPole_log_partition_collapse
 #print axioms PNDS.WSUAUnified.twoPole_value_collapse
+#print axioms PNDS.WSUAUnified.Joint.mismatched_source_handle_rejected
+#print axioms PNDS.WSUAUnified.Joint.facpa_exponential_factorization
+#print axioms PNDS.WSUAUnified.Joint.cmt_cell_log_partition
+#print axioms PNDS.WSUAUnified.Joint.cmt_cell_value_collapse
+#print axioms PNDS.WSUAUnified.Joint.retention_respects_budget
+#print axioms PNDS.WSUAUnified.Joint.retention_preserves_protected
+#print axioms PNDS.WSUAUnified.Joint.jointPartition_pos
+#print axioms PNDS.WSUAUnified.Joint.jointProbability_nonneg
+#print axioms PNDS.WSUAUnified.Joint.jointProbability_normalized
+#print axioms PNDS.WSUAUnified.Joint.ineligible_record_has_zero_probability
+#print axioms PNDS.WSUAUnified.Joint.systemStep_advances_one_event
 #print axioms PNDS.WSUAUnified.recordVisible_rejects_future_known_fact
 #print axioms PNDS.WSUAUnified.zero_contrast_pole_identity
