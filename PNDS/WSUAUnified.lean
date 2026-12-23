@@ -668,7 +668,6 @@ structure SharedCell (keyDim factorDim valueDim : Nat) where
   mass : ℝ
   lifecycle : RecordVersion
   handle : Option SourceHandle
-  deriving Repr
 
 /-- Bounded history statistics attached to each shared record row. -/
 structure HistorySignal where
@@ -677,7 +676,6 @@ structure HistorySignal where
   novelty : ℝ
   interference : ℝ
   retention : ℝ
-  deriving Repr
 
 structure ScoreWeights where
   entity : ℝ
@@ -687,7 +685,6 @@ structure ScoreWeights where
   novelty : ℝ
   interference : ℝ
   retention : ℝ
-  deriving Repr
 
 /-- LRC is an admissibility condition on a row's source handle. Latent rows
     without a source handle remain usable for approximate associative reads;
@@ -703,6 +700,7 @@ def sourceReferenceAllowed {keyDim factorDim valueDim : Nat}
     reference (when present) all agree. -/
 def cellEligible {keyDim factorDim valueDim : Nat}
     (scope : QueryScope) (cell : SharedCell keyDim factorDim valueDim) : Prop :=
+  0 < cell.mass ∧
   recordVisible cell.lifecycle scope.sourceId scope.versionId
       scope.validTime scope.asOf ∧
     sourceReferenceAllowed scope cell
@@ -761,7 +759,7 @@ def poleValue {keyDim factorDim valueDim : Nat}
   else vsub cell.valueMean cell.valueContrast
 
 /-- CMT's equal-mass contrast poles are two atoms generated from one cell. -/
-noncomputable def cmtPoleLogit {keyDim factorDim valueDim : Nat}
+noncomputable noncomputable def cmtPoleLogit {keyDim factorDim valueDim : Nat}
     (w : ScoreWeights) (q : FactorQuery keyDim factorDim)
     (cell : SharedCell keyDim factorDim valueDim)
     (history : HistorySignal) (positive : Bool) : ℝ :=
@@ -799,16 +797,16 @@ structure RetentionChoice (slots : Nat) where
   keep : Fin slots → Bool
 
 def retentionFeasible {slots : Nat}
-    (occupied protected : Fin slots → Bool)
+    (occupied isProtected : Fin slots → Bool)
     (choice : RetentionChoice slots) (budget : Nat) : Prop :=
-  (∀ i, protected i = true → choice.keep i = true) ∧
+  (∀ i, isProtected i = true → choice.keep i = true) ∧
   (∀ i, choice.keep i = true → occupied i = true) ∧
   (Finset.univ.filter (fun i => choice.keep i = true)).card ≤ budget
 
 theorem retention_respects_budget {slots : Nat}
-    (occupied protected : Fin slots → Bool)
+    (occupied isProtected : Fin slots → Bool)
     (choice : RetentionChoice slots) (budget : Nat)
-    (h : retentionFeasible occupied protected choice budget) :
+    (h : retentionFeasible occupied isProtected choice budget) :
     (Finset.univ.filter (fun i => choice.keep i = true)).card ≤ budget :=
   h.2.2
 
@@ -816,7 +814,7 @@ theorem retention_preserves_protected {slots : Nat}
     (occupied protected : Fin slots → Bool)
     (choice : RetentionChoice slots) (budget : Nat)
     (h : retentionFeasible occupied protected choice budget)
-    (i : Fin slots) (hp : protected i = true) :
+    (i : Fin slots) (hp : isProtected i = true) :
     choice.keep i = true :=
   h.1 i hp
 
@@ -843,7 +841,7 @@ def atomEligible {slots keyDim factorDim valueDim : Nat}
       e.occupied i = true ∧ e.retention.keep i = true ∧
         cellEligible e.scope (e.cells i)
 
-def atomScore {slots keyDim factorDim valueDim : Nat}
+noncomputable def atomScore {slots keyDim factorDim valueDim : Nat}
     (e : JointEvidence slots keyDim factorDim valueDim) :
     JointAtom slots → ℝ
   | Sum.inl _ => e.synapticScore
@@ -859,6 +857,7 @@ def atomValue {slots keyDim factorDim valueDim : Nat}
 noncomputable def atomWeight {slots keyDim factorDim valueDim : Nat}
     (e : JointEvidence slots keyDim factorDim valueDim)
     (a : JointAtom slots) : ℝ :=
+  classical
   if atomEligible e a then Real.exp (atomScore e a) else 0
 
 noncomputable def jointPartition {slots keyDim factorDim valueDim : Nat}
@@ -917,15 +916,14 @@ theorem jointProbability_normalized {slots keyDim factorDim valueDim : Nat}
     (e : JointEvidence slots keyDim factorDim valueDim) :
     ∑ a : JointAtom slots, jointProbability e a = 1 := by
   classical
-  unfold jointProbability jointPartition
-  rw [Finset.sum_div]
-  exact div_self (ne_of_gt (by
-    apply Finset.sum_pos'
-    · intro a ha
-      exact atomWeight_nonneg e a
-    · refine ⟨Sum.inl (), Finset.mem_univ _, ?_⟩
-      simp [atomWeight, atomEligible]
-      exact Real.exp_pos _))
+  calc
+    (∑ a : JointAtom slots, jointProbability e a) =
+        (∑ a : JointAtom slots, atomWeight e a) / jointPartition e := by
+          simp only [jointProbability]
+          rw [← Finset.sum_div]
+    _ = 1 := by
+          unfold jointPartition
+          exact div_self (ne_of_gt (jointPartition_pos e))
 
 theorem ineligible_record_has_zero_probability {slots keyDim factorDim valueDim : Nat}
     (e : JointEvidence slots keyDim factorDim valueDim)
@@ -948,8 +946,7 @@ structure SystemState (hidden keyDim factorDim valueDim slots : Nat) where
   cells : Fin slots → SharedCell keyDim factorDim valueDim
   history : Fin slots → HistorySignal
   occupied : Fin slots → Bool
-  protected : Fin slots → Bool
-  retained : Fin slots → Bool
+  isProtected : Fin slots → Bool
   cursor : Nat
 
 /-- The single-step maps consume the same query, evidence measure, posterior
@@ -975,6 +972,10 @@ structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDi
   historyUpdate : (Fin slots → HistorySignal) →
     (Fin slots → ℝ) → Vec valueDim → Fin slots → HistorySignal
   decode : Vec hidden → Vec hidden → Vec valueDim → Vec outputDim
+  retentionBudget : Nat
+  selectRetention : SystemState hidden keyDim factorDim valueDim slots → RetentionChoice slots
+  retentionValid : ∀ M, retentionFeasible M.occupied M.isProtected
+    (selectRetention M) retentionBudget
 
 /-- One mathematical WSUA transition. A single joint posterior read is shared
     by recurrent/workspace evolution, synaptic plasticity, record lifecycle
@@ -987,7 +988,8 @@ noncomputable def systemStep
     SystemState hidden keyDim factorDim valueDim slots × Vec outputDim := by
   let q := K.makeQuery M.recurrent M.workspace x
   let scope := K.makeScope x
-  let retention : RetentionChoice slots := ⟨M.retained⟩
+  let retention : RetentionChoice slots := K.selectRetention M
+  have _hRetention := K.retentionValid M
   let evidence : JointEvidence slots keyDim factorDim valueDim :=
     { query := q
       scope := scope
@@ -1012,8 +1014,7 @@ noncomputable def systemStep
       cells := cellsNext
       history := historyNext
       occupied := occupiedNext
-      protected := M.protected
-      retained := M.retained
+      isProtected := M.isProtected
       cursor := M.cursor + 1 }
   exact (next, K.decode hNext wNext z)
 
