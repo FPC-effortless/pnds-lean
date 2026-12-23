@@ -9,7 +9,7 @@ Status vocabulary: **PROVED_LEAN_EXACT_REAL**, **PYTHON_REFERENCE_TESTED**, **SO
 | WSUA-M003 | Orthogonal-query noninterference | Exact Lean theorem; Python Fraction test | Source-level causal test, overlap/interference and trained recall panel |
 | WSUA-M004 | Symmetric rank-one erase energy | Exact Lean identity, conditional vector bound and full-matrix Frobenius bound; Python exact tests | Match the erase direction and fixed-gate assumptions to source; full nonlinear Jacobian remains OPEN |
 | WSUA-M005 | Grouped decay + erase composition | Exact Lean vector and matrix Frobenius bounds; Python exact tests | Match group-to-coordinate map, signs, finite dtype and actual source |
-| WSUA-M006 | Weighted variance/mixed-moment merge | Exact Lean identities; Python exact tests | Implement merge only for legal same-document adjacent compatible records; verify byte/coverage/version invariants |
+| WSUA-M006 | Predictive-residual write + moment/covariance merge | Exact Lean residual and moment identities; Python exact tests | Implement merge only for legal same-document adjacent compatible records; verify byte/coverage/version invariants |
 | WSUA-M007 | Typed source/version/bitemporal eligibility | Exact Lean predicates; Python tests | Add authenticated IDs and lifecycle/index implementation; test revisions, unknown/future facts and abstention |
 | WSUA-M008 | Bounded unified product state | Lean type definition; Python fixed-slot helper | Define complete transition and prove count/byte/overflow and restoration invariants |
 | WSUA-M009 | Two-pole identity when contrast is zero | Lean vector identity | Verify native role masks and numerical normalization; no trained behavior inferred |
