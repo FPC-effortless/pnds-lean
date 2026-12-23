@@ -64,4 +64,4 @@ Commands:
 - python3 -m unittest discover -s tests -p 'test_wsua_math.py' -v
 - lake build 'PNDS' 'Audit'
 
-The GitHub Actions workflow also checks that `PNDS/WSUAUnified.olean` was generated and that the axiom audit contains no admitted theorem. A CI pass is required before calling the Lean file machine-checked in the repository's configured Lean 4 / Mathlib environment.
+**CI verification: PASSED** on commit `c49fa04721048a9952d90991278ede35ce448c86` (run [51452435250](https://github.com/FPC-effortless/pnds-lean/actions/runs/51452435250)). The configured Lean 4 / Mathlib build compiled `PNDS.WSUAUnified`, generated its required `.olean`, completed the axiom audit, and passed the no-`sorry` check. The Python suites also passed: 9 foundation tests, 12 variant-math tests and 21 WSUA reference tests. The WSUA theorem audit lists only Lean's standard foundational axioms (`propext`, `Classical.choice`, `Quot.sound`); no project-admitted WSUA theorem was found.
