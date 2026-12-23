@@ -125,6 +125,14 @@ import PNDS.WSUAUnified
 #check @PNDS.WSUAUnified.Joint.twoHop_record_probability_nonneg
 #check @PNDS.WSUAUnified.Joint.unifiedObjective_dominates_token_loss
 #check @PNDS.WSUAUnified.Joint.unifiedObjective_nonneg
+#check @PNDS.WSUAUnified.Joint.sourceRead_strict_prefix
+#check @PNDS.WSUAUnified.Joint.sourceRead_token_count
+#check @PNDS.WSUAUnified.Joint.sourceRead_base_value
+#check @PNDS.WSUAUnified.Joint.sourceRead_base_key
+#check @PNDS.WSUAUnified.Joint.retentionOptimal_is_feasible
+#check @PNDS.WSUAUnified.Joint.retentionOptimal_maximizes
+#check @PNDS.WSUAUnified.Joint.safeNormalize_norm_sq_le_one
+#check @PNDS.WSUAUnified.Joint.cogTwoHopRefine_content_norm_sq_le_one
 #check @PNDS.WSUAUnified.Joint.atomEligible_evidenceAtQuery
 #check @PNDS.WSUAUnified.Joint.twoHopProbability_nonneg
 #check @PNDS.WSUAUnified.Joint.twoHopProbability_normalized
@@ -175,6 +183,11 @@ import PNDS.WSUAUnified
 #print axioms PNDS.WSUAUnified.Joint.twoHop_record_probability_nonneg
 #print axioms PNDS.WSUAUnified.Joint.unifiedObjective_dominates_token_loss
 #print axioms PNDS.WSUAUnified.Joint.unifiedObjective_nonneg
+#print axioms PNDS.WSUAUnified.Joint.sourceRead_strict_prefix
+#print axioms PNDS.WSUAUnified.Joint.sourceRead_token_count
+#print axioms PNDS.WSUAUnified.Joint.retentionOptimal_maximizes
+#print axioms PNDS.WSUAUnified.Joint.safeNormalize_norm_sq_le_one
+#print axioms PNDS.WSUAUnified.Joint.cogTwoHopRefine_content_norm_sq_le_one
 #print axioms PNDS.WSUAUnified.Joint.atomEligible_evidenceAtQuery
 #print axioms PNDS.WSUAUnified.Joint.twoHopProbability_nonneg
 #print axioms PNDS.WSUAUnified.Joint.twoHopProbability_normalized
