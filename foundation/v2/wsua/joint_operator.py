@@ -57,6 +57,7 @@ class SourceReadWitness:
     observed_tokenizer_revision: int
     observed_start: int
     observed_end: int
+    token_ids: tuple[int, ...]
     key_payload: tuple[float, ...]
     value_payload: tuple[float, ...]
 
@@ -156,6 +157,7 @@ def source_reference_allowed(scope: QueryScope, cell: SharedCell) -> bool:
         and read.observed_tokenizer_revision == read.handle.tokenizer_revision
         and read.observed_start == read.handle.token_start
         and read.observed_end == read.handle.token_end
+        and len(read.token_ids) == read.handle.token_end - read.handle.token_start
     )
 
 
