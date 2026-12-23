@@ -118,6 +118,7 @@ class SharedOperatorTests(unittest.TestCase):
             observed_tokenizer_revision=2,
             observed_start=100,
             observed_end=108,
+            token_ids=tuple(range(100, 108)),
             key_payload=(0.9, 0.1),
             value_payload=(6.0, -2.0),
         )
@@ -201,6 +202,23 @@ class SharedOperatorTests(unittest.TestCase):
         self.assertEqual(read, (3.0, -2.0))
         self.assertEqual(posterior, {("synaptic", None, None): 1.0})
 
+
+    def test_lrc_source_read_rejects_wrong_token_span_length(self):
+        witness = SourceReadWitness(
+            handle=self.cell.handle,
+            observed_digest=12345,
+            observed_tokenizer_revision=2,
+            observed_start=100,
+            observed_end=108,
+            token_ids=(1, 2, 3),
+            key_payload=(0.9, 0.1),
+            value_payload=(6.0, -2.0),
+        )
+        exact_cell = SharedCell(
+            **{**self.cell.__dict__, "source_read": witness}
+        )
+        exact_scope = QueryScope(7, 3, 25, 30, 108, exact_only=True)
+        self.assertFalse(cell_eligible(exact_scope, exact_cell))
 
     def test_source_read_payload_becomes_the_same_record_cell_value(self):
         witness = SourceReadWitness(
