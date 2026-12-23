@@ -147,10 +147,10 @@ theorem residualWrite_exact_on_unit_address {keyDim valueDim : Nat}
     (y : Vec valueDim) (η : ℝ) (j : Fin valueDim)
     (hη : η = 1) (hunit : dot f f = 1) :
     synRead (residualWrite S f y η) f j = y j := by
-  have h := residualWrite_error S f y η j
-  rw [hη, hunit] at h
-  have hzero : y j - synRead (residualWrite S f y η) f j = 0 := by
-    simpa using h
+  rw [hη]
+  have herror := residualWrite_error S f y 1 j
+  rw [hunit] at herror
+  simp at herror
   linarith
 
 /-- A query orthogonal to the write direction is unchanged by a residual write. -/
@@ -234,16 +234,23 @@ theorem diagonalDecay_energy_bound {n : Nat}
     dot (diagonalDecay d x) (diagonalDecay d x) ≤
       ρ ^ 2 * dot x x := by
   unfold dot diagonalDecay
-  rw [← Finset.mul_sum]
-  apply Finset.sum_le_sum
-  intro i hi
-  have hd2 : (d i) ^ 2 ≤ ρ ^ 2 := by nlinarith [hd0 i, hdρ i, hρ]
-  have hx2 : 0 ≤ (x i) ^ 2 := sq_nonneg (x i)
+  have hsum :
+      (∑ i : Fin n, (d i * x i) * (d i * x i)) ≤
+        ∑ i : Fin n, ρ ^ 2 * (x i * x i) := by
+    apply Finset.sum_le_sum
+    intro i hi
+    have hd2 : (d i) ^ 2 ≤ ρ ^ 2 := by nlinarith [hd0 i, hdρ i, hρ]
+    have hx2 : 0 ≤ (x i) ^ 2 := sq_nonneg (x i)
+    calc
+      (d i * x i) * (d i * x i) = (d i) ^ 2 * (x i) ^ 2 := by ring
+      _ ≤ ρ ^ 2 * (x i) ^ 2 :=
+        mul_le_mul_of_nonneg_right hd2 hx2
+      _ = ρ ^ 2 * (x i * x i) := by ring
   calc
-    (d i * x i) * (d i * x i) = (d i) ^ 2 * (x i) ^ 2 := by ring
-    _ ≤ ρ ^ 2 * (x i) ^ 2 :=
-      mul_le_mul_of_nonneg_right hd2 hx2
-    _ = ρ ^ 2 * (x i * x i) := by ring
+    (∑ i : Fin n, (d i * x i) * (d i * x i)) ≤
+        ∑ i : Fin n, ρ ^ 2 * (x i * x i) := hsum
+    _ = ρ ^ 2 * ∑ i : Fin n, x i * x i := by
+        simp [Finset.mul_sum]
 
 /-- Composition of grouped diagonal decay followed by symmetric rank-one
     erasure. This bounds state energy, not information loss or recall error. -/
@@ -290,11 +297,21 @@ theorem leftDiagonalDecay_frobenius_bound {keyDim valueDim : Nat}
     matrixFrobeniusSq (leftDiagonalDecay d S) ≤
       ρ ^ 2 * matrixFrobeniusSq S := by
   unfold matrixFrobeniusSq
-  rw [← Finset.mul_sum]
-  apply Finset.sum_le_sum
-  intro j hj
-  have hcol := diagonalDecay_energy_bound d (fun i => S i j) ρ hρ hd0 hdρ
-  simpa [leftDiagonalDecay, diagonalDecay] using hcol
+  have hsum :
+      (∑ j : Fin valueDim,
+        dot (fun i => d i * S i j) (fun i => d i * S i j)) ≤
+        ∑ j : Fin valueDim, ρ ^ 2 * dot (fun i => S i j) (fun i => S i j) := by
+    apply Finset.sum_le_sum
+    intro j hj
+    have hcol := diagonalDecay_energy_bound d (fun i => S i j) ρ hρ hd0 hdρ
+    simpa [diagonalDecay] using hcol
+  calc
+    (∑ j : Fin valueDim,
+      dot (fun i => d i * S i j) (fun i => d i * S i j)) ≤
+        ∑ j : Fin valueDim, ρ ^ 2 * dot (fun i => S i j) (fun i => S i j) := hsum
+    _ = ρ ^ 2 * ∑ j : Fin valueDim,
+        dot (fun i => S i j) (fun i => S i j) := by
+          simp [Finset.mul_sum]
 
 theorem leftRankOneErase_frobenius_nonexpansive {keyDim valueDim : Nat}
     (e : Vec keyDim) (S : SynMatrix keyDim valueDim) (β : ℝ)
