@@ -90,6 +90,11 @@ import PNDS.WSUAUnified
 #check @PNDS.WSUAUnified.rankOneErase_energy
 #check @PNDS.WSUAUnified.rankOneErase_nonexpansive
 #check @PNDS.WSUAUnified.diagonalDecay_energy_bound
+#check @PNDS.WSUAUnified.leftDiagonalDecay_frobenius_bound
+#check @PNDS.WSUAUnified.leftRankOneErase_frobenius_nonexpansive
+#check @PNDS.WSUAUnified.synapticPrecondition_frobenius_bound
+#check @PNDS.WSUAUnified.residualWrite_postErase_additive
+#check @PNDS.WSUAUnified.unifiedSynapticOperator_address_error
 #check @PNDS.WSUAUnified.decay_then_erase_energy_bound
 #check @PNDS.WSUAUnified.merge_second_moment
 #check @PNDS.WSUAUnified.merge_mixed_moment
@@ -106,6 +111,11 @@ import PNDS.WSUAUnified
 #print axioms PNDS.WSUAUnified.rankOneErase_energy
 #print axioms PNDS.WSUAUnified.rankOneErase_nonexpansive
 #print axioms PNDS.WSUAUnified.diagonalDecay_energy_bound
+#print axioms PNDS.WSUAUnified.leftDiagonalDecay_frobenius_bound
+#print axioms PNDS.WSUAUnified.leftRankOneErase_frobenius_nonexpansive
+#print axioms PNDS.WSUAUnified.synapticPrecondition_frobenius_bound
+#print axioms PNDS.WSUAUnified.residualWrite_postErase_additive
+#print axioms PNDS.WSUAUnified.unifiedSynapticOperator_address_error
 #print axioms PNDS.WSUAUnified.decay_then_erase_energy_bound
 #print axioms PNDS.WSUAUnified.merge_second_moment
 #print axioms PNDS.WSUAUnified.merge_mixed_moment
