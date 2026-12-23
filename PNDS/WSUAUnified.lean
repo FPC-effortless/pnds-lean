@@ -290,6 +290,7 @@ theorem leftDiagonalDecay_frobenius_bound {keyDim valueDim : Nat}
     matrixFrobeniusSq (leftDiagonalDecay d S) ≤
       ρ ^ 2 * matrixFrobeniusSq S := by
   unfold matrixFrobeniusSq
+  rw [← Finset.mul_sum]
   apply Finset.sum_le_sum
   intro j hj
   have hcol := diagonalDecay_energy_bound d (fun i => S i j) ρ hρ hd0 hdρ
