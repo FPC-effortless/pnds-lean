@@ -383,6 +383,65 @@ def unifiedSynapticOperatorWithRule {keyDim valueDim : Nat}
     SynMatrix keyDim valueDim :=
   synapticWriteByRule rule (synapticPrecondition d e S β) f y η
 
+theorem synRead_additiveWrite {keyDim valueDim : Nat}
+    (S : SynMatrix keyDim valueDim) (f u : Vec keyDim)
+    (y : Vec valueDim) (η : ℝ) (j : Fin valueDim) :
+    synRead (synapticWriteByRule .additive S f y η) u j =
+      synRead S u j + η * dot u f * y j := by
+  change
+    (∑ i, u i * (S i j + η * f i * y j)) =
+      (∑ i, u i * S i j) + η * dot u f * y j
+  have hsum :
+      (∑ i, u i * (η * f i * y j)) = η * dot u f * y j := by
+    calc
+      (∑ i, u i * (η * f i * y j)) =
+          ∑ i, (η * y j) * (u i * f i) := by
+            apply Finset.sum_congr rfl
+            intro i hi
+            ring
+      _ = (η * y j) * dot u f := by
+            unfold dot
+            rw [Finset.mul_sum]
+      _ = η * dot u f * y j := by ring
+  calc
+    (∑ i, u i * (S i j + η * f i * y j)) =
+        (∑ i, u i * S i j) + (∑ i, u i * (η * f i * y j)) := by
+          rw [Finset.sum_add_distrib]
+          apply Finset.sum_congr rfl
+          intro i hi
+          ring
+    _ = (∑ i, u i * S i j) + η * dot u f * y j := by rw [hsum]
+
+theorem synRead_writeByRule {keyDim valueDim : Nat}
+    (rule : SynapticWriteRule) (S : SynMatrix keyDim valueDim)
+    (f u : Vec keyDim) (y : Vec valueDim) (η : ℝ)
+    (j : Fin valueDim) :
+    synRead (synapticWriteByRule rule S f y η) u j =
+      match rule with
+      | .additive => synRead S u j + η * dot u f * y j
+      | .predictiveResidual =>
+          synRead S u j + η * dot u f * (y j - synRead S f j) := by
+  cases rule with
+  | additive =>
+      exact synRead_additiveWrite S f u y η j
+  | predictiveResidual =>
+      exact synRead_residualWrite S f u y η j
+
+theorem unifiedSynapticOperatorWithRule_residual {keyDim valueDim : Nat}
+    (d : Fin keyDim → ℝ) (e f : Vec keyDim)
+    (S : SynMatrix keyDim valueDim) (β η : ℝ) (y : Vec valueDim) :
+    unifiedSynapticOperatorWithRule .predictiveResidual d e f S β η y =
+      unifiedSynapticOperator d e f S β η y := by
+  rfl
+
+theorem unifiedSynapticOperatorWithRule_additive {keyDim valueDim : Nat}
+    (d : Fin keyDim → ℝ) (e f : Vec keyDim)
+    (S : SynMatrix keyDim valueDim) (β η : ℝ) (y : Vec valueDim) :
+    unifiedSynapticOperatorWithRule .additive d e f S β η y =
+      (fun i j =>
+        synapticPrecondition d e S β i j + η * f i * y j) := by
+  rfl
+
 /-- One unified synaptic matrix operator: decay, erase, then a single
     predictive-residual write. It is a synaptic-state operator, not the
     complete recurrent/record/workspace model transition. -/
