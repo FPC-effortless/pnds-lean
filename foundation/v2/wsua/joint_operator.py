@@ -214,6 +214,37 @@ def retention_feasible(
     )
 
 
+
+def two_hop_shared_read(
+    first_read: Sequence[float],
+    first_posterior: dict[tuple[str, int | None, bool | None], float],
+    second_read: Sequence[float],
+    second_posterior: dict[tuple[str, int | None, bool | None], float],
+    hop_mix: float,
+) -> tuple[tuple[float, ...], dict[tuple[str, int | None, bool | None], float]]:
+    """Mix two query-refined reads over the same atom support and one old state.
+
+    Each hop has its own normalized Gibbs scores over the same atom domain.
+    The hop gate is convex, so the combined posterior/read remains normalized
+    and its scale is bounded by the two read scales.
+    """
+    if not 0.0 <= hop_mix <= 1.0:
+        raise ValueError("two-hop mix must lie in [0, 1]")
+    if set(first_posterior) != set(second_posterior):
+        raise ValueError("both hops must use the same shared atom support")
+    if len(first_read) != len(second_read):
+        raise ValueError("two-hop read dimensions differ")
+    posterior = {
+        atom: (1.0 - hop_mix) * first_posterior[atom]
+        + hop_mix * second_posterior[atom]
+        for atom in first_posterior
+    }
+    read = tuple(
+        (1.0 - hop_mix) * first_read[j] + hop_mix * second_read[j]
+        for j in range(len(first_read))
+    )
+    return read, posterior
+
 def shared_posterior_read(
     query: FactorQuery,
     weights: ScoreWeights,
