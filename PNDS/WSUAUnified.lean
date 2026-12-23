@@ -975,7 +975,7 @@ structure JointEvidence (slots keyDim factorDim valueDim : Nat) where
   synapticScore : ℝ
   synapticValue : Vec valueDim
 
-def atomEligible {slots keyDim factorDim valueDim : Nat}
+noncomputable def atomEligible {slots keyDim factorDim valueDim : Nat}
     (e : JointEvidence slots keyDim factorDim valueDim) :
     JointAtom slots → Prop
   | Sum.inl _ => True
@@ -1059,14 +1059,9 @@ theorem jointProbability_normalized {slots keyDim factorDim valueDim : Nat}
     (e : JointEvidence slots keyDim factorDim valueDim) :
     ∑ a : JointAtom slots, jointProbability e a = 1 := by
   classical
-  calc
-    (∑ a : JointAtom slots, jointProbability e a) =
-        (∑ a : JointAtom slots, atomWeight e a) / jointPartition e := by
-          simp only [jointProbability]
-          rw [← Finset.sum_div]
-    _ = 1 := by
-          unfold jointPartition
-          exact div_self (ne_of_gt (jointPartition_pos e))
+  unfold jointProbability
+  rw [Finset.sum_div]
+  exact div_self (ne_of_gt (jointPartition_pos e))
 
 /-- Re-evaluate the same shared evidence state under a refined query.
     Only query-dependent score/value fields change; the source, version,
