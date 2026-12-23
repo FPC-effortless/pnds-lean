@@ -30,3 +30,17 @@ Status vocabulary: **PROVED_LEAN_EXACT_REAL**, **PYTHON_REFERENCE_TESTED**, **SO
 6. The residual write adds a key-addressed projection (`fᵀE`) compared with the additive write. No runtime benefit is asserted.
 7. A proof over `ℝ` does not guarantee FP32/FP16/BF16/quantized equivalence. Rounding, overflow, cancellation, reduction order, ties and gradients need separate source-matched tests.
 8. The nonlinear unified transition cannot inherit COG affine-scan or TAC-OSM affine-filter theorems merely because some individual subexpressions are affine.
+
+
+## Joint-operator obligations added
+
+| ID | Mathematical scope | Status in this branch | Still required |
+|---|---|---|---|
+| WSUA-M016 | FACPA entity/relation score as one shared row logit | Lean identity implemented; CI pending | Match the factor projections and scaling to the exact source checkpoint |
+| WSUA-M017 | CMT pole logits and exact per-cell log-cosh/tanh collapse | Core Lean theorem passed; shared-cell wrapper CI pending | Validate mass convention, pole construction and global normalizer against the source |
+| WSUA-M018 | SET retention feasibility on the single shared table | Lean feasible-set predicates implemented; CI pending | Prove learned policy optimality, tie-breaks, protected overflow and lifecycle safety |
+| WSUA-M019 | LRC source handle as same-row provenance constraint | Lean metadata predicate implemented; CI pending | Actual digest verification, offset/tokenizer mapping, authorization, indexed source lookup and strict-prefix refinement |
+| WSUA-M020 | One posterior over synaptic atom + eligible shared record poles | Lean common partition and normalized posterior implemented; CI pending | Prove source-to-runtime correspondence and finite-precision normalization |
+| WSUA-M021 | One transition sharing the same posterior read across all state updates | Parameterized Lean system-step schema implemented; CI pending | Refine concrete COG, WD-1 synaptic, record, history and decoder maps; prove read-before-write and checkpoint/optimizer parity |
+
+The term "implemented" in this table means a mathematical definition or theorem exists in the Lean source. It does not claim an integrated trained WSUA model, a validated external LRC runtime or a scientific capability result.
