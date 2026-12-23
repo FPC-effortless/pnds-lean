@@ -1022,6 +1022,22 @@ theorem cogTwoHopRefine_content_norm_sq_le_one
   simp [cogTwoHopRefine]
   exact safeNormalize_norm_sq_le_one _
 
+theorem cogTwoHopRefine_preserves_entity
+    {keyDim factorDim valueDim : Nat}
+    (q : FactorQuery keyDim factorDim)
+    (P : Fin valueDim → Fin keyDim → ℝ)
+    (z : Vec valueDim) (γ : ℝ) :
+    (cogTwoHopRefine q P z γ).entity = q.entity := by
+  rfl
+
+theorem cogTwoHopRefine_preserves_relation
+    {keyDim factorDim valueDim : Nat}
+    (q : FactorQuery keyDim factorDim)
+    (P : Fin valueDim → Fin keyDim → ℝ)
+    (z : Vec valueDim) (γ : ℝ) :
+    (cogTwoHopRefine q P z γ).relation = q.relation := by
+  rfl
+
 /-- All evidence competes in one finite support. Sum.inl is the single
     synaptic-matrix read; Sum.inr is one contrast pole of a shared record row. -/
 abbrev JointAtom (slots : Nat) := Sum Unit (Fin slots × Bool)
@@ -1342,6 +1358,8 @@ noncomputable def systemStep
   have _hRetention := K.retentionValid M q1
   have _hRetentionOptimal := K.retentionOptimal M q1
   have _hHopMix := K.hopMixBounds
+  have _hRefinementGain := K.refinementGainBounds
+  have _hBudgetBound := K.retentionBudgetBound
   let evidence1 : JointEvidence slots keyDim factorDim valueDim :=
     { query := q1
       scope := scope
