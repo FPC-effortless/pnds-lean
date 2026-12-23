@@ -2,7 +2,7 @@
   "schema": "pnds.wsua.unified.math.v2",
   "variant_id": "WSUA-UNIFIED-MATH-001",
   "version": "2.0.0",
-  "status": "PARTIAL_OPERATOR_FORMALIZATION",
+  "status": "PARTIAL_OPERATOR_FORMALIZATION_CI_VERIFIED",
   "authority": {
     "mathematics": "FPC-effortless/pnds-lean",
     "implementation_and_empirical_evidence": "FPC-effortless/woyengi-research-evidence"
@@ -89,5 +89,21 @@
     "no_floating_point_equivalence",
     "no_recall_or_intelligence_guarantee",
     "no_speedup_or_compute_multiplier"
-  ]
+  ],
+  "verification": {
+    "workflow": "Lean",
+    "run_id": 51452435250,
+    "run_url": "https://github.com/FPC-effortless/pnds-lean/actions/runs/51452435250",
+    "head_commit": "c49fa04721048a9952d90991278ede35ce448c86",
+    "conclusion": "success",
+    "checks": {
+      "python_foundation_tests": 9,
+      "python_variant_math_tests": 12,
+      "python_wsua_tests": 21,
+      "lean_build": "success",
+      "required_olean": "PNDS/WSUAUnified.olean",
+      "sorry_scan": "clean",
+      "axiom_audit": "completed; WSUA theorem dependencies only include Lean's standard foundational axioms"
+    }
+  }
 }
