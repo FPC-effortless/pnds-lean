@@ -100,6 +100,10 @@ import PNDS.WSUAUnified
 #check @PNDS.WSUAUnified.merge_mixed_moment
 #check @PNDS.WSUAUnified.equal_two_pole_mean
 #check @PNDS.WSUAUnified.equal_two_pole_variance
+#check @PNDS.WSUAUnified.expCosh_pos
+#check @PNDS.WSUAUnified.twoPole_partition_factor
+#check @PNDS.WSUAUnified.twoPole_log_partition_collapse
+#check @PNDS.WSUAUnified.twoPole_value_collapse
 #check @PNDS.WSUAUnified.recordVisible_rejects_future_known_fact
 #check @PNDS.WSUAUnified.zero_contrast_pole_identity
 
@@ -121,5 +125,8 @@ import PNDS.WSUAUnified
 #print axioms PNDS.WSUAUnified.merge_mixed_moment
 #print axioms PNDS.WSUAUnified.equal_two_pole_mean
 #print axioms PNDS.WSUAUnified.equal_two_pole_variance
+#print axioms PNDS.WSUAUnified.twoPole_partition_factor
+#print axioms PNDS.WSUAUnified.twoPole_log_partition_collapse
+#print axioms PNDS.WSUAUnified.twoPole_value_collapse
 #print axioms PNDS.WSUAUnified.recordVisible_rejects_future_known_fact
 #print axioms PNDS.WSUAUnified.zero_contrast_pole_identity
