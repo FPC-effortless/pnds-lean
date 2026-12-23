@@ -115,7 +115,7 @@ For a key/value pair, covariance merges as
 C=aC_L+bC_R+ab(k_L-k_R)(y_L-y_R),
 \]
 
-so the weighted raw mixed moment `C+μ_k μ_y` is conserved. For equal masses at two poles `\mu-c` and `\mu+c`, the proxy centroid is `\mu` and its between-pole variance is `c²`. These statements do not recover arbitrary higher moments or the original exact sequence. Merge admissibility still requires same-document adjacency, compatible identity/version and stable mass/coverage bookkeeping; those lifecycle rules are not inferred from the moment identities.
+so the weighted raw mixed moment `C+μ_k μ_y` is conserved. For equal masses at two poles `\mu-c` and `\mu+c`, the proxy centroid is `\mu` and its between-pole variance is `c²`. These statements do not recover arbitrary higher moments or the original exact sequence. The CMT two-pole log-partition is also formally collapsed from the symmetric logits `a±b+log(n/2)` to `log(n)+a+log(expCosh(b))`, and the softmax-weighted value is collapsed to `mean+contrast*expTanh(b)`. Here `expCosh` and `expTanh` are defined explicitly from exponentials, so the normalization convention is unambiguous. Merge admissibility still requires same-document adjacency, compatible identity/version and stable mass/coverage bookkeeping; those lifecycle rules are not inferred from the moment identities.
 
 ## 4. Typed source/version and bitemporal visibility
 
