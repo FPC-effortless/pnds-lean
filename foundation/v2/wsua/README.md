@@ -31,7 +31,7 @@ The functional neuroscience descriptions (COG as active workspace, FACPA-like ad
    \[
    E(x)=(I-\beta ee^\top)x,\qquad D(x)_i=d_i x_i.
    \]
-   Lean proves the exact energy identity for `E` and a conditional non-expansion bound when `0≤β≤1` and `‖e‖²≤1`. For `0≤d_i≤ρ`, it proves `‖D x‖²≤ρ²‖x‖²`. Their composition is bounded columnwise in the vector reference. This is a state-magnitude bound, not a memory-retention, capacity, recall or full-Jacobian theorem.
+   Lean proves the exact energy identity for `E` and a conditional non-expansion bound when `0≤β≤1` and `‖e‖²≤1`. For `0≤d_i≤ρ`, it proves `‖D x‖²≤ρ²‖x‖²`. These results lift to the full key-by-value matrix through a squared-Frobenius bound. The composed synaptic operator is explicitly defined as grouped decay → symmetric erase → residual write. This is a fixed-coefficient state-energy bound, not a memory-retention, capacity, recall or full-Jacobian theorem.
 
 3. **Moment-preserving consolidation.**
    The shared record-table merge uses normalized mass weights and between-centroid terms:
