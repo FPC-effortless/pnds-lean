@@ -811,9 +811,9 @@ theorem retention_respects_budget {slots : Nat}
   h.2.2
 
 theorem retention_preserves_protected {slots : Nat}
-    (occupied protected : Fin slots → Bool)
+    (occupied isProtected : Fin slots → Bool)
     (choice : RetentionChoice slots) (budget : Nat)
-    (h : retentionFeasible occupied protected choice budget)
+    (h : retentionFeasible occupied isProtected choice budget)
     (i : Fin slots) (hp : isProtected i = true) :
     choice.keep i = true :=
   h.1 i hp
@@ -882,6 +882,7 @@ noncomputable def recordProbability {slots keyDim factorDim valueDim : Nat}
 theorem atomWeight_nonneg {slots keyDim factorDim valueDim : Nat}
     (e : JointEvidence slots keyDim factorDim valueDim)
     (a : JointAtom slots) : 0 ≤ atomWeight e a := by
+  classical
   unfold atomWeight
   split
   · exact le_of_lt (Real.exp_pos _)
