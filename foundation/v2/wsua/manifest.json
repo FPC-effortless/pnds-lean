@@ -2,7 +2,7 @@
   "schema": "pnds.wsua.unified.math.v2",
   "variant_id": "WSUA-UNIFIED-MATH-001",
   "version": "2.0.0",
-  "status": "PARTIAL_OPERATOR_FORMALIZATION_CI_VERIFIED",
+  "status": "JOINT_OPERATOR_SCHEMA_CI_VERIFIED_PARTIAL",
   "authority": {
     "mathematics": "FPC-effortless/pnds-lean",
     "implementation_and_empirical_evidence": "FPC-effortless/woyengi-research-evidence"
@@ -52,7 +52,9 @@
     "python": {
       "path": "foundation/v2/wsua/wsua_math.py",
       "tests": "tests/test_wsua_math.py",
-      "scope": "reference_operators_only_not_trained_source_reconstruction"
+      "scope": "reference_operators_only_not_trained_source_reconstruction",
+      "joint_operator": "foundation/v2/wsua/joint_operator.py",
+      "joint_tests": "tests/test_wsua_joint_operator.py"
     }
   },
   "formalized_contracts": [
@@ -70,7 +72,17 @@
     "unified_product_state_and_fixed_slot_type",
     "zero_contrast_pole_identity",
     "CMT_equal_mass_two_pole_logsumexp_to_logcosh",
-    "CMT_two_pole_softmax_value_to_tanh"
+    "CMT_two_pole_softmax_value_to_tanh",
+    "FACPA_entity_relation_factor_product_in_shared_row_score",
+    "shared_cell_CMT_two_pole_score_and_value_collapse",
+    "SET_protected_capacity_feasibility",
+    "LRC_same_row_source_version_metadata_eligibility",
+    "single_shared_evidence_support_synaptic_plus_record_poles",
+    "joint_partition_strict_positivity_from_synaptic_sentinel",
+    "joint_posterior_nonnegativity_and_normalization",
+    "ineligible_record_zero_posterior",
+    "parameterized_one_state_transition_with_shared_read",
+    "retention_policy_feasibility_is_kernel_contract"
   ],
   "open_contracts": [
     "full_unified_transition",
@@ -78,13 +90,17 @@
     "read_before_write_full_graph",
     "nonlinear_recurrence_stability_and_retention",
     "legal_full_WSUA_parallel_scan",
-    "FACPA_address_factorization_and_collision_bound",
-    "SET_selection_and_lifecycle_gradient",
     "full_model_training_and_gradient_equivalence",
     "finite_precision_and_hardware_cost",
     "empirical_exact_recall_and_cost_per_successful_task",
     "CMT_unequal_mass_and_multi_pole_generalization",
-    "CMT_native_global_normalization_source_refinement"
+    "CMT_native_global_normalization_source_refinement",
+    "FACPA_learned_address_source_refinement_and_collision_bound",
+    "SET_policy_optimality_and_executable_admission_optimizer",
+    "COG_two_hop_query_refinement_and_shared_posterior_mix",
+    "LRC_authenticated_source_read_witness_and_strict_prefix",
+    "single_training_objective_source_refinement",
+    "full_joint_system_source_to_Lean_refinement"
   ],
   "non_claims": [
     "no_full_model_Lean_proof",
@@ -95,18 +111,19 @@
   ],
   "verification": {
     "workflow": "Lean",
-    "run_id": 51452435250,
-    "run_url": "https://github.com/FPC-effortless/pnds-lean/actions/runs/51452435250",
-    "head_commit": "c49fa04721048a9952d90991278ede35ce448c86",
+    "run_id": 51464784451,
+    "run_url": "https://github.com/FPC-effortless/pnds-lean/actions/runs/51464784451",
+    "head_commit": "73c157636851618303bcb9de59e00d6273136580",
     "conclusion": "success",
     "checks": {
       "python_foundation_tests": 9,
       "python_variant_math_tests": 12,
-      "python_wsua_tests": 21,
+      "python_wsua_tests": 24,
+      "python_joint_operator_tests": 8,
       "lean_build": "success",
       "required_olean": "PNDS/WSUAUnified.olean",
       "sorry_scan": "clean",
-      "axiom_audit": "completed; WSUA theorem dependencies only include Lean's standard foundational axioms"
+      "axiom_audit": "completed; WSUA theorem dependencies include only Lean standard foundational axioms"
     }
   }
 }
