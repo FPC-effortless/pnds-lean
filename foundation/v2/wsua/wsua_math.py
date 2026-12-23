@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from fractions import Fraction
+from math import cosh, exp, log, tanh
 from typing import Sequence, TypeVar
 
 Scalar = TypeVar("Scalar", int, float, Fraction)
@@ -197,6 +198,34 @@ def merged_covariance(
         + b * covariance_right
         + a * b * (key_left - key_right) * (value_left - value_right)
     )
+
+
+def two_pole_log_partition(n: float, a: float, b: float) -> float:
+    """Log partition of equal-mass logits a±b+log(n/2)."""
+    if n <= 0:
+        raise ValueError("two-pole mass n must be positive")
+    return log(exp(a + b + log(n / 2)) + exp(a - b + log(n / 2)))
+
+
+def two_pole_log_partition_collapsed(n: float, a: float, b: float) -> float:
+    """Equivalent log(n) + a + log(cosh(b)) expression."""
+    if n <= 0:
+        raise ValueError("two-pole mass n must be positive")
+    return log(n) + a + log(cosh(b))
+
+
+def two_pole_value(a: float, b: float, mean: float, contrast: float) -> float:
+    """Softmax-weighted value of the symmetric two poles mean±contrast."""
+    plus = exp(a + b)
+    minus = exp(a - b)
+    return (plus * (mean + contrast) + minus * (mean - contrast)) / (plus + minus)
+
+
+def two_pole_value_collapsed(
+    a: float, b: float, mean: float, contrast: float
+) -> float:
+    """Equivalent mean + contrast*tanh(b) expression."""
+    return mean + contrast * tanh(b)
 
 
 @dataclass(frozen=True)
