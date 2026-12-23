@@ -89,7 +89,7 @@ For diagonal factors `0≤d_i≤ρ`:
 \|Dx\|_2^2\le\rho^2\|x\|_2^2.
 \]
 
-Therefore the fixed-coefficient vector composition obeys the same `ρ²` energy bound when rank-one erase follows diagonal decay. This is a bound on each matrix column under the stated orientation, not a complete nonlinear recurrent Jacobian result. For finite-precision implementation, sigmoid saturation, rounding and reduction order require a separate analysis.
+Therefore the fixed-coefficient vector composition obeys the same `ρ²` energy bound when rank-one erase follows diagonal decay. The Lean module lifts the two inequalities to the squared Frobenius energy of the entire key-by-value matrix by summing the columnwise bounds. It defines the unified synaptic operator as `residualWrite (rankOneErase (diagonalDecay S))`. This is still only a fixed-coefficient state-energy bound, not a complete nonlinear recurrent Jacobian result. For finite-precision implementation, sigmoid saturation, rounding and reduction order require a separate analysis.
 
 ## 3. Shared record-table consolidation
 
