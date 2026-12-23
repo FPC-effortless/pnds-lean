@@ -651,12 +651,15 @@ structure SourceReadWitness (keyDim valueDim : Nat) where
   observedTokenizerRevision : Nat
   observedStart : Nat
   observedEnd : Nat
+  tokenIds : Array Nat
   keyPayload : Vec keyDim
   valuePayload : Vec valueDim
   digestMatches : observedDigest = handle.digest
   tokenizerMatches : observedTokenizerRevision = handle.tokenizerRevision
   startMatches : observedStart = handle.tokenStart
   endMatches : observedEnd = handle.tokenEnd
+  tokenCountMatches :
+    tokenIds.size = handle.tokenEnd - handle.tokenStart
 
 structure QueryScope where
   sourceId : Nat
@@ -684,7 +687,8 @@ def sourceReadVisible {keyDim valueDim : Nat}
   read.observedDigest = read.handle.digest ∧
   read.observedTokenizerRevision = read.handle.tokenizerRevision ∧
   read.observedStart = read.handle.tokenStart ∧
-  read.observedEnd = read.handle.tokenEnd
+  read.observedEnd = read.handle.tokenEnd ∧
+  read.tokenIds.size = read.handle.tokenEnd - read.handle.tokenStart
 
 /-- One shared record cell. A CMT cell stores its centroid and contrast in
     the same key/value coordinates. It does not create another archive. -/
@@ -854,6 +858,14 @@ theorem sourceRead_strict_prefix {keyDim valueDim : Nat}
 
 /-- A present external payload replaces the base centroid inside the same
     shared row; it is not returned on a separate output path. -/
+theorem sourceRead_token_count {keyDim factorDim valueDim : Nat}
+    (scope : QueryScope) (record : RecordVersion)
+    (read : SourceReadWitness keyDim valueDim)
+    (h : sourceReadVisible scope record read) :
+    read.tokenIds.size = read.handle.tokenEnd - read.handle.tokenStart := by
+  rcases h with ⟨_, _, _, _, _, hcount⟩
+  exact hcount
+
 theorem sourceRead_base_value {keyDim factorDim valueDim : Nat}
     (cell : SharedCell keyDim factorDim valueDim)
     (read : SourceReadWitness keyDim valueDim)
