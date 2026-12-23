@@ -1,5 +1,6 @@
 """Tests for the one shared WSUA evidence measure."""
 import unittest
+from itertools import product
 from math import exp, isclose, log
 
 from foundation.v2.wsua.joint_operator import (
@@ -17,6 +18,9 @@ from foundation.v2.wsua.joint_operator import (
     cmt_pole_logit,
     facpa_score,
     retention_feasible,
+    retention_utility,
+    total_retention_utility,
+    optimal_retention_choice,
     shared_posterior_read,
     two_hop_shared_read,
     unified_objective,
@@ -306,6 +310,48 @@ class SharedOperatorTests(unittest.TestCase):
         self.assertTrue(isclose(unified_objective(terms), expected, abs_tol=1e-14))
         self.assertGreaterEqual(unified_objective(terms), terms.token_cross_entropy)
 
+
+
+    def test_set_optimizer_is_optimal_against_all_feasible_subsets(self):
+        occupied = (True, True, True, True, False)
+        protected = (True, False, False, False, False)
+        scores = (0.25, 2.0, -1.0, 1.0, 100.0)
+        budget = 3
+        choice = optimal_retention_choice(occupied, protected, scores, budget)
+        self.assertTrue(retention_feasible(occupied, protected, choice, budget))
+        selected_utility = total_retention_utility(scores, choice.keep)
+        feasible_utilities = []
+        for candidate in product((False, True), repeat=len(scores)):
+            candidate_choice = RetentionChoice(tuple(candidate))
+            if retention_feasible(occupied, protected, candidate_choice, budget):
+                feasible_utilities.append(total_retention_utility(scores, candidate))
+        self.assertEqual(selected_utility, max(feasible_utilities))
+        self.assertEqual(choice.keep, (True, True, False, True, False))
+
+    def test_set_optimizer_rejects_protected_overflow_and_empty_protection(self):
+        with self.assertRaises(ValueError):
+            optimal_retention_choice(
+                (True, True, True), (True, True, False), (1.0, 2.0, 3.0), 1
+            )
+        with self.assertRaises(ValueError):
+            optimal_retention_choice(
+                (True, False), (False, True), (1.0, 2.0), 1
+            )
+
+    def test_set_utility_is_the_same_collapsed_cmt_facpa_row_score(self):
+        utility = retention_utility(
+            self.weights, self.query, self.cell, self.history
+        )
+        base = shared_cell_base_logit(
+            self.weights, self.query, self.cell, self.history
+        )
+        contrast = sum(
+            a * b for a, b in zip(self.query.content, self.cell.key_contrast)
+        )
+        collapsed = log(self.cell.mass) + base + log(
+            (exp(contrast) + exp(-contrast)) / 2.0
+        )
+        self.assertTrue(isclose(utility, collapsed, rel_tol=1e-13, abs_tol=1e-13))
 
 
 if __name__ == "__main__":
