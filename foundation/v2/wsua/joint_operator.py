@@ -8,7 +8,7 @@ memory-specific normalizers.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import exp, isclose, log, tanh
+from math import cosh, exp, isclose, log, tanh
 from typing import Sequence
 
 
@@ -215,6 +215,65 @@ def cmt_pole_logit(
     base = shared_cell_base_logit(weights, query, cell, history)
     contrast = _dot(query.content, cell.key_contrast)
     return base + (contrast if positive else -contrast) + log(cell.mass / 2.0)
+
+
+def retention_utility(
+    weights: ScoreWeights,
+    query: FactorQuery,
+    cell: SharedCell,
+    history: HistorySignal,
+) -> float:
+    """Exact collapsed two-pole evidence score used for SET row utility."""
+    if cell.mass <= 0:
+        return 0.0
+    contrast = _dot(query.content, cell.key_contrast)
+    return (
+        log(cell.mass)
+        + shared_cell_base_logit(weights, query, cell, history)
+        + log(cosh(contrast))
+    )
+
+
+def total_retention_utility(scores: Sequence[float], keep: Sequence[bool]) -> float:
+    if len(scores) != len(keep):
+        raise ValueError("score and retention dimensions differ")
+    return sum(score for score, retained in zip(scores, keep) if retained)
+
+
+def optimal_retention_choice(
+    occupied: Sequence[bool],
+    protected: Sequence[bool],
+    scores: Sequence[float],
+    budget: int,
+) -> RetentionChoice:
+    """Exact optimizer for additive row utility and unit per-row slot cost.
+
+    Protected rows must be occupied and are always retained. Among remaining
+    occupied rows, retain the highest strictly positive utilities up to the
+    remaining capacity. Ties are resolved by ascending row index.
+    """
+    n = len(occupied)
+    if len(protected) != n or len(scores) != n:
+        raise ValueError("retention table dimensions differ")
+    if budget < 0:
+        raise ValueError("retention budget must be nonnegative")
+    protected_rows = [i for i, flag in enumerate(protected) if flag]
+    if any(not occupied[i] for i in protected_rows):
+        raise ValueError("a protected row must be occupied")
+    if len(protected_rows) > budget:
+        raise ValueError("protected rows exceed the shared slot budget")
+    keep = [False] * n
+    for i in protected_rows:
+        keep[i] = True
+    candidates = [
+        i for i in range(n)
+        if occupied[i] and not protected[i] and scores[i] > 0.0
+    ]
+    candidates.sort(key=lambda i: (-scores[i], i))
+    remaining = budget - len(protected_rows)
+    for i in candidates[:remaining]:
+        keep[i] = True
+    return RetentionChoice(tuple(keep))
 
 
 def retention_feasible(
