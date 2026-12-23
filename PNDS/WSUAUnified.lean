@@ -1307,6 +1307,7 @@ structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDi
     (Fin slots → ℝ) → Vec valueDim → Fin slots → HistorySignal
   decode : Vec hidden → Vec hidden → Vec valueDim → Vec outputDim
   retentionBudget : Nat
+  retentionBudgetBound : retentionBudget ≤ slots
   selectRetention : SystemState hidden keyDim factorDim valueDim slots →
     FactorQuery keyDim factorDim → RetentionChoice slots
   retentionValid : ∀ M q,
@@ -1320,6 +1321,11 @@ structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDi
     totalRetentionUtility
       (fun i => retentionUtility weights q (M.cells i) (M.history i))
       (selectRetention M q)
+  recordCommitValid : ∀ M rowMass z,
+    let committed := recordUpdate M.cells M.occupied rowMass z
+    (∀ i, M.isProtected i = true →
+        committed.1 i = M.cells i ∧ committed.2 i = true) ∧
+      (Finset.univ.filter (fun i => committed.2 i = true)).card ≤ retentionBudget
 
 /-- One mathematical WSUA transition. A single joint posterior read is shared
     by recurrent/workspace evolution, synaptic plasticity, record lifecycle
@@ -1355,8 +1361,9 @@ noncomputable def systemStep
   let rowMass := twoHopRecordProbability evidence1 evidence2 K.hopMix
   let (hNext, wNext) := K.cogUpdate M.recurrent M.workspace x z
   let sNext := K.synapticUpdate M.synaptic q2 z
-  let (cellsNext, occupiedNext) :=
-    K.recordUpdate M.cells M.occupied rowMass z
+  let recordCommit := K.recordUpdate M.cells M.occupied rowMass z
+  have _hRecordCommit := K.recordCommitValid M rowMass z
+  let (cellsNext, occupiedNext) := recordCommit
   let historyNext := fun i => K.historyUpdate M.history rowMass z i
   let next : SystemState hidden keyDim factorDim valueDim slots :=
     { recurrent := hNext
