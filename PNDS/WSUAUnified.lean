@@ -374,6 +374,59 @@ def synapticWriteByRule {keyDim valueDim : Nat}
   | .additive => fun i j => S i j + η * f i * y j
   | .predictiveResidual => residualWrite S f y η
 
+/-- One continuous synaptic write operation. The residual-mix coefficient
+    interpolates between the trained additive endpoint (0) and the
+    predictive-residual endpoint (1) without creating another matrix. -/
+def synapticWriteByMix {keyDim valueDim : Nat}
+    (mix : ℝ) (S : SynMatrix keyDim valueDim) (f : Vec keyDim)
+    (y : Vec valueDim) (η : ℝ) : SynMatrix keyDim valueDim :=
+  fun i j => S i j + η * (y j - mix * synRead S f j) * f i
+
+theorem synapticWriteByMix_as_residualTarget {keyDim valueDim : Nat}
+    (mix : ℝ) (S : SynMatrix keyDim valueDim) (f : Vec keyDim)
+    (y : Vec valueDim) (η : ℝ) :
+    synapticWriteByMix mix S f y η =
+      residualWrite S f (fun j => y j - mix * synRead S f j) η := by
+  funext i j
+  rfl
+
+theorem synapticWriteByMix_additive_endpoint {keyDim valueDim : Nat}
+    (S : SynMatrix keyDim valueDim) (f : Vec keyDim)
+    (y : Vec valueDim) (η : ℝ) :
+    synapticWriteByMix 0 S f y η =
+      (fun i j => S i j + η * f i * y j) := by
+  funext i j
+  simp [synapticWriteByMix, synRead]
+  ring
+
+theorem synapticWriteByMix_residual_endpoint {keyDim valueDim : Nat}
+    (S : SynMatrix keyDim valueDim) (f : Vec keyDim)
+    (y : Vec valueDim) (η : ℝ) :
+    synapticWriteByMix 1 S f y η = residualWrite S f y η := by
+  funext i j
+  simp [synapticWriteByMix, residualWrite, synRead]
+
+theorem synRead_synapticWriteByMix {keyDim valueDim : Nat}
+    (mix : ℝ) (S : SynMatrix keyDim valueDim)
+    (f u : Vec keyDim) (y : Vec valueDim) (η : ℝ)
+    (j : Fin valueDim) :
+    synRead (synapticWriteByMix mix S f y η) u j =
+      synRead S u j +
+        η * dot u f * (y j - mix * synRead S f j) := by
+  rw [synapticWriteByMix_as_residualTarget]
+  exact synRead_residualWrite S f u
+    (fun j => y j - mix * synRead S f j) η j
+
+theorem synapticWriteByMix_convex_endpoints {keyDim valueDim : Nat}
+    (mix : ℝ) (S : SynMatrix keyDim valueDim) (f : Vec keyDim)
+    (y : Vec valueDim) (η : ℝ) (i : Fin keyDim) (j : Fin valueDim) :
+    synapticWriteByMix mix S f y η i j =
+      (1 - mix) *
+        (synapticWriteByMix 0 S f y η i j) +
+      mix * (synapticWriteByMix 1 S f y η i j) := by
+  simp [synapticWriteByMix, residualWrite, synRead]
+  ring
+
 /-- Single shared synaptic operator with an explicit write-law control:
     grouped decay -> symmetric erase -> selected write law. -/
 def unifiedSynapticOperatorWithRule {keyDim valueDim : Nat}
@@ -1408,13 +1461,9 @@ structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDi
   synapticWriteTarget : Vec inputDim → FactorQuery keyDim factorDim →
     Vec valueDim → Vec valueDim
   synapticWriteGain : ℝ
-  synapticWriteRule : SynapticWriteRule
-  synapticWriteErrorBounds :
-    ∀ (q : FactorQuery keyDim factorDim) (z : Vec valueDim),
-      0 ≤ 1 - synapticWriteGain *
-        dot (synapticWriteAddress q z) (synapticWriteAddress q z) ∧
-      1 - synapticWriteGain *
-        dot (synapticWriteAddress q z) (synapticWriteAddress q z) ≤ 1
+  synapticResidualMix : ℝ
+  synapticResidualMixBounds :
+    0 ≤ synapticResidualMix ∧ synapticResidualMix ≤ 1
   recordUpdate : (Fin slots → SharedCell keyDim factorDim valueDim) →
     (Fin slots → Bool) → (Fin slots → ℝ) → Vec valueDim →
     (Fin slots → SharedCell keyDim factorDim valueDim) ×
@@ -1494,10 +1543,11 @@ noncomputable def systemStep
       K.synapticDecayRadiusNonneg K.synapticDecayNonneg
       K.synapticDecayBound K.synapticEraseGainBounds
       (K.synapticEraseDirectionBound q2 z)
-  have _hWriteError := K.synapticWriteErrorBounds q2 z
-  let sNext := unifiedSynapticOperatorWithRule K.synapticWriteRule
-    K.synapticDecay eraseDirection writeAddress M.synaptic
-    K.synapticEraseGain K.synapticWriteGain writeTarget
+  have _hResidualMix := K.synapticResidualMixBounds
+  let synapticPre := synapticPrecondition K.synapticDecay
+    eraseDirection M.synaptic K.synapticEraseGain
+  let sNext := synapticWriteByMix K.synapticResidualMix
+    synapticPre writeAddress writeTarget K.synapticWriteGain
   let recordCommit := K.recordUpdate M.cells M.occupied rowMass z
   have _hRecordCommit := K.recordCommitValid M rowMass z
   let (cellsNext, occupiedNext) := recordCommit
