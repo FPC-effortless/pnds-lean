@@ -191,3 +191,10 @@ z=\sum_{a\in\Omega}\pi_a v_a.
 The same z and row-marginal probabilities drive the COG recurrent/workspace update, the synaptic update, record commitment and bounded history update. This is one state transition with one evidence posterior; it is not a series of independent FACPA/CMT/SET/LRC readers. The kernel's concrete learned maps remain parameters to be source-refined and qualified.
 
 The Lean layer proves the equal-mass two-pole collapse and defines the shared finite evidence measure, its nonnegative normalized posterior, eligibility filtering and one-step state interface. External LRC lookup, learned SET optimality and the full PyTorch refinement remain open.
+
+
+## 9. Machine-checked joint operator status
+
+The PNDS.WSUAUnified.Joint namespace is compiled and axiom-audited in CI run [51464784451](https://github.com/FPC-effortless/pnds-lean/actions/runs/51464784451), commit 73c157636851618303bcb9de59e00d6273136580. The build passed its required module checks and no-sorry scan. Python reference suites passed 9 foundation, 12 variant-math, 24 WSUA and 8 joint-operator tests.
+
+This confirms the definitions and theorems in the verified commit. It does not make the parameterized SystemKernel a source-refined implementation or assert that any trained checkpoint uses the complete joint operator.
