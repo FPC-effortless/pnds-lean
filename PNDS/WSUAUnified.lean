@@ -359,21 +359,6 @@ theorem residualWrite_postErase_additive {keyDim valueDim : Nat}
   simp [residualWrite, rankOneErase, synRead]
   ring
 
-/-- The write rule is an experimental control on the same shared synaptic
-    matrix. It does not create a second memory system or state representation. -/
-inductive SynapticWriteRule where
-  | additive
-  | predictiveResidual
-  deriving DecidableEq, Repr
-
-def synapticWriteByRule {keyDim valueDim : Nat}
-    (rule : SynapticWriteRule)
-    (S : SynMatrix keyDim valueDim) (f : Vec keyDim)
-    (y : Vec valueDim) (η : ℝ) : SynMatrix keyDim valueDim :=
-  match rule with
-  | .additive => fun i j => S i j + η * f i * y j
-  | .predictiveResidual => residualWrite S f y η
-
 /-- One continuous synaptic write operation. The residual-mix coefficient
     interpolates between the trained additive endpoint (0) and the
     predictive-residual endpoint (1) without creating another matrix. -/
@@ -386,9 +371,10 @@ theorem synapticWriteByMix_as_residualTarget {keyDim valueDim : Nat}
     (mix : ℝ) (S : SynMatrix keyDim valueDim) (f : Vec keyDim)
     (y : Vec valueDim) (η : ℝ) :
     synapticWriteByMix mix S f y η =
-      residualWrite S f (fun j => y j - mix * synRead S f j) η := by
+      residualWrite S f (fun j => y j + (1 - mix) * synRead S f j) η := by
   funext i j
-  rfl
+  simp [synapticWriteByMix, residualWrite]
+  ring
 
 theorem synapticWriteByMix_additive_endpoint {keyDim valueDim : Nat}
     (S : SynMatrix keyDim valueDim) (f : Vec keyDim)
@@ -414,8 +400,16 @@ theorem synRead_synapticWriteByMix {keyDim valueDim : Nat}
       synRead S u j +
         η * dot u f * (y j - mix * synRead S f j) := by
   rw [synapticWriteByMix_as_residualTarget]
-  exact synRead_residualWrite S f u
-    (fun j => y j - mix * synRead S f j) η j
+  calc
+    synRead (residualWrite S f
+        (fun k => y k + (1 - mix) * synRead S f k) η) u j =
+        synRead S u j +
+          η * dot u f *
+            ((y j + (1 - mix) * synRead S f j) - synRead S f j) :=
+      synRead_residualWrite S f u
+        (fun k => y k + (1 - mix) * synRead S f k) η j
+    _ = synRead S u j +
+        η * dot u f * (y j - mix * synRead S f j) := by ring
 
 theorem synapticWriteByMix_convex_endpoints {keyDim valueDim : Nat}
     (mix : ℝ) (S : SynMatrix keyDim valueDim) (f : Vec keyDim)
@@ -427,74 +421,6 @@ theorem synapticWriteByMix_convex_endpoints {keyDim valueDim : Nat}
   simp [synapticWriteByMix, residualWrite, synRead]
   ring
 
-/-- Single shared synaptic operator with an explicit write-law control:
-    grouped decay -> symmetric erase -> selected write law. -/
-def unifiedSynapticOperatorWithRule {keyDim valueDim : Nat}
-    (rule : SynapticWriteRule)
-    (d : Fin keyDim → ℝ) (e f : Vec keyDim)
-    (S : SynMatrix keyDim valueDim) (β η : ℝ) (y : Vec valueDim) :
-    SynMatrix keyDim valueDim :=
-  synapticWriteByRule rule (synapticPrecondition d e S β) f y η
-
-theorem synRead_additiveWrite {keyDim valueDim : Nat}
-    (S : SynMatrix keyDim valueDim) (f u : Vec keyDim)
-    (y : Vec valueDim) (η : ℝ) (j : Fin valueDim) :
-    synRead (synapticWriteByRule .additive S f y η) u j =
-      synRead S u j + η * dot u f * y j := by
-  change
-    (∑ i, u i * (S i j + η * f i * y j)) =
-      (∑ i, u i * S i j) + η * dot u f * y j
-  have hsum :
-      (∑ i, u i * (η * f i * y j)) = η * dot u f * y j := by
-    calc
-      (∑ i, u i * (η * f i * y j)) =
-          ∑ i, (η * y j) * (u i * f i) := by
-            apply Finset.sum_congr rfl
-            intro i hi
-            ring
-      _ = (η * y j) * dot u f := by
-            unfold dot
-            rw [Finset.mul_sum]
-      _ = η * dot u f * y j := by ring
-  calc
-    (∑ i, u i * (S i j + η * f i * y j)) =
-        (∑ i, u i * S i j) + (∑ i, u i * (η * f i * y j)) := by
-          rw [Finset.sum_add_distrib]
-          apply Finset.sum_congr rfl
-          intro i hi
-          ring
-    _ = (∑ i, u i * S i j) + η * dot u f * y j := by rw [hsum]
-
-theorem synRead_writeByRule {keyDim valueDim : Nat}
-    (rule : SynapticWriteRule) (S : SynMatrix keyDim valueDim)
-    (f u : Vec keyDim) (y : Vec valueDim) (η : ℝ)
-    (j : Fin valueDim) :
-    synRead (synapticWriteByRule rule S f y η) u j =
-      match rule with
-      | .additive => synRead S u j + η * dot u f * y j
-      | .predictiveResidual =>
-          synRead S u j + η * dot u f * (y j - synRead S f j) := by
-  cases rule with
-  | additive =>
-      exact synRead_additiveWrite S f u y η j
-  | predictiveResidual =>
-      exact synRead_residualWrite S f u y η j
-
-theorem unifiedSynapticOperatorWithRule_residual {keyDim valueDim : Nat}
-    (d : Fin keyDim → ℝ) (e f : Vec keyDim)
-    (S : SynMatrix keyDim valueDim) (β η : ℝ) (y : Vec valueDim) :
-    unifiedSynapticOperatorWithRule .predictiveResidual d e f S β η y =
-      unifiedSynapticOperator d e f S β η y := by
-  rfl
-
-theorem unifiedSynapticOperatorWithRule_additive {keyDim valueDim : Nat}
-    (d : Fin keyDim → ℝ) (e f : Vec keyDim)
-    (S : SynMatrix keyDim valueDim) (β η : ℝ) (y : Vec valueDim) :
-    unifiedSynapticOperatorWithRule .additive d e f S β η y =
-      (fun i j =>
-        synapticPrecondition d e S β i j + η * f i * y j) := by
-  rfl
-
 /-- One unified synaptic matrix operator: decay, erase, then a single
     predictive-residual write. It is a synaptic-state operator, not the
     complete recurrent/record/workspace model transition. -/
@@ -503,6 +429,15 @@ def unifiedSynapticOperator {keyDim valueDim : Nat}
     (S : SynMatrix keyDim valueDim) (β η : ℝ) (y : Vec valueDim) :
     SynMatrix keyDim valueDim :=
   residualWrite (synapticPrecondition d e S β) f y η
+
+/-- The single WD-1-derived synaptic map in the joint WSUA transition:
+    one preconditioned associative matrix followed by the continuous residual
+    correction. rho=0 is the additive baseline; rho=1 is predictive residual. -/
+def unifiedSynapticOperatorWithMix {keyDim valueDim : Nat}
+    (mix : ℝ) (d : Fin keyDim → ℝ) (e f : Vec keyDim)
+    (S : SynMatrix keyDim valueDim) (β η : ℝ) (y : Vec valueDim) :
+    SynMatrix keyDim valueDim :=
+  synapticWriteByMix mix (synapticPrecondition d e S β) f y η
 
 theorem unifiedSynapticOperator_address_error {keyDim valueDim : Nat}
     (d : Fin keyDim → ℝ) (e f : Vec keyDim)
@@ -1280,7 +1215,14 @@ def evidenceAtQuery {slots keyDim factorDim valueDim : Nat}
     (q : FactorQuery keyDim factorDim)
     (synapticScore : ℝ) (synapticValue : Vec valueDim) :
     JointEvidence slots keyDim factorDim valueDim :=
-  { e with query := q, synapticScore := synapticScore,
+  { query := q
+    scope := e.scope
+    weights := e.weights
+    cells := e.cells
+    history := e.history
+    occupied := e.occupied
+    retention := e.retention
+    synapticScore := synapticScore
     synapticValue := synapticValue }
 
 theorem atomEligible_evidenceAtQuery {slots keyDim factorDim valueDim : Nat}
@@ -1367,7 +1309,7 @@ theorem twoHop_record_probability_nonneg
   intro side hs
   exact twoHopProbability_nonneg first second α (Sum.inr (i, side)) hα0 hα1
 
-noncomputable theorem ineligible_record_has_zero_probability {slots keyDim factorDim valueDim : Nat}
+theorem ineligible_record_has_zero_probability {slots keyDim factorDim valueDim : Nat}
     (e : JointEvidence slots keyDim factorDim valueDim)
     (i : Fin slots) (hi : ¬ (e.occupied i = true ∧
       e.retention.keep i = true ∧ cellEligible e.scope (e.cells i))) :
@@ -1387,7 +1329,7 @@ structure UnifiedLossTerms where
   exactCounterfactual : ℝ
   sourceCounterfactual : ℝ
 
-def unifiedObjective (terms : UnifiedLossTerms) : ℝ :=
+noncomputable def unifiedObjective (terms : UnifiedLossTerms) : ℝ :=
   terms.tokenCrossEntropy +
     (3 / 100 : ℝ) * terms.exactCounterfactual +
     (3 / 100 : ℝ) * terms.sourceCounterfactual
@@ -1544,10 +1486,9 @@ noncomputable def systemStep
       K.synapticDecayBound K.synapticEraseGainBounds
       (K.synapticEraseDirectionBound q2 z)
   have _hResidualMix := K.synapticResidualMixBounds
-  let synapticPre := synapticPrecondition K.synapticDecay
-    eraseDirection M.synaptic K.synapticEraseGain
-  let sNext := synapticWriteByMix K.synapticResidualMix
-    synapticPre writeAddress writeTarget K.synapticWriteGain
+  let sNext := unifiedSynapticOperatorWithMix K.synapticResidualMix
+    K.synapticDecay eraseDirection writeAddress M.synaptic
+    K.synapticEraseGain K.synapticWriteGain writeTarget
   let recordCommit := K.recordUpdate M.cells M.occupied rowMass z
   have _hRecordCommit := K.recordCommitValid M rowMass z
   let (cellsNext, occupiedNext) := recordCommit
