@@ -20,6 +20,7 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_foundation.py' -v
           python3 -m unittest discover -s tests -p 'test_variant_math.py' -v
           python3 -m unittest discover -s tests -p 'test_wsua_math.py' -v
+          python3 -m unittest discover -s tests -p 'test_wsua_joint_operator.py' -v
 
       - name: Install elan
         run: |
