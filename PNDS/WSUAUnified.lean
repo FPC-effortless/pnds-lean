@@ -603,3 +603,437 @@ theorem zero_contrast_pole_identity {n : Nat}
   simp [hzero i]
 
 end PNDS.WSUAUnified
+
+
+/-!
+## One joint WSUA operator
+
+The mechanisms called COG, FACPA, CMT, SET and LRC are not separate memories or
+serial subsystems in this formalization. They are, respectively, the recurrent
+coordinates of one state, factors in one address score, the moment coordinates
+of one record cell, constraints on the one shared candidate support, and
+provenance conditions on references carried by those same cells.
+
+All candidate values (record poles and the associative synaptic read) enter one
+finite evidence measure, one partition function and one posterior-weighted
+read. That same read and row posterior are passed to the state-update maps.
+-/
+
+namespace Joint
+
+/-- One query has content, entity and relation coordinates. -/
+structure FactorQuery (keyDim factorDim : Nat) where
+  content : Vec keyDim
+  entity : Vec factorDim
+  relation : Vec factorDim
+
+/-- A bounded external citation. It is a pointer into an authorized source,
+    not another learned memory bank. -/
+structure SourceHandle where
+  sourceId : Nat
+  versionId : Nat
+  digest : Nat
+  tokenizerRevision : Nat
+  tokenStart : Nat
+  tokenEnd : Nat
+  knownAt : Nat
+  permitted : Bool
+  deriving DecidableEq, Repr
+
+def sourceHandleValid (h : SourceHandle) (r : RecordVersion) (asOf : Nat) : Prop :=
+  h.sourceId = r.sourceId ∧
+  h.versionId = r.versionId ∧
+  0 < h.tokenizerRevision ∧
+  h.tokenStart < h.tokenEnd ∧
+  h.knownAt ≤ asOf ∧
+  h.permitted = true
+
+structure QueryScope where
+  sourceId : Nat
+  versionId : Nat
+  validTime : Nat
+  asOf : Nat
+  exactOnly : Bool
+  deriving DecidableEq, Repr
+
+/-- One shared record cell. A CMT cell stores its centroid and contrast in
+    the same key/value coordinates. It does not create another archive. -/
+structure SharedCell (keyDim factorDim valueDim : Nat) where
+  keyMean : Vec keyDim
+  keyContrast : Vec keyDim
+  entityKey : Vec factorDim
+  relationKey : Vec factorDim
+  valueMean : Vec valueDim
+  valueContrast : Vec valueDim
+  mass : ℝ
+  lifecycle : RecordVersion
+  handle : Option SourceHandle
+  deriving Repr
+
+/-- Bounded history statistics attached to each shared record row. -/
+structure HistorySignal where
+  priority : ℝ
+  usage : ℝ
+  novelty : ℝ
+  interference : ℝ
+  retention : ℝ
+  deriving Repr
+
+structure ScoreWeights where
+  entity : ℝ
+  relation : ℝ
+  priority : ℝ
+  usage : ℝ
+  novelty : ℝ
+  interference : ℝ
+  retention : ℝ
+  deriving Repr
+
+/-- LRC is an admissibility condition on a row's source handle. Latent rows
+    without a source handle remain usable for approximate associative reads;
+    an exact-only query must have a valid external source handle. -/
+def sourceReferenceAllowed {keyDim factorDim valueDim : Nat}
+    (scope : QueryScope) (cell : SharedCell keyDim factorDim valueDim) : Prop :=
+  match cell.handle with
+  | none => scope.exactOnly = false
+  | some h => sourceHandleValid h cell.lifecycle scope.asOf
+
+/-- A row is in the shared candidate support only when its source/version,
+    world-time validity, record-time availability and external source
+    reference (when present) all agree. -/
+def cellEligible {keyDim factorDim valueDim : Nat}
+    (scope : QueryScope) (cell : SharedCell keyDim factorDim valueDim) : Prop :=
+  recordVisible cell.lifecycle scope.sourceId scope.versionId
+      scope.validTime scope.asOf ∧
+    sourceReferenceAllowed scope cell
+
+theorem invalid_source_handle_rejected {keyDim factorDim valueDim : Nat}
+    (scope : QueryScope) (cell : SharedCell keyDim factorDim valueDim)
+    (hwrong : ∀ h, cell.handle = some h →
+      h.sourceId ≠ cell.lifecycle.sourceId ∨
+      h.versionId ≠ cell.lifecycle.versionId) :
+    ¬ sourceReferenceAllowed scope cell := by
+  cases hh : cell.handle with
+  | none =>
+      simp [sourceReferenceAllowed, hh]
+      intro hexact
+      subst hexact
+      have : ∀ h, False = some h →
+        h.sourceId ≠ cell.lifecycle.sourceId ∨
+        h.versionId ≠ cell.lifecycle.versionId := by
+          simpa [hh] using hwrong
+      exact this
+  | some h =>
+      simp [sourceReferenceAllowed, hh]
+      intro hv
+      rcases hwrong h hh with hs | hv'
+      · exact hs hv.1
+      · exact hv' hv.2.1
+
+/-- FACPA's factorized address contribution. Entity and relation are scored
+    against the same row and are added before the common normalization. -/
+def facpaScore {keyDim factorDim valueDim : Nat}
+    (q : FactorQuery keyDim factorDim)
+    (cell : SharedCell keyDim factorDim valueDim) : ℝ :=
+  dot q.entity cell.entityKey + dot q.relation cell.relationKey
+
+theorem facpa_exponential_factorization {keyDim factorDim valueDim : Nat}
+    (q : FactorQuery keyDim factorDim)
+    (cell : SharedCell keyDim factorDim valueDim) :
+    Real.exp (facpaScore q cell) =
+      Real.exp (dot q.entity cell.entityKey) *
+        Real.exp (dot q.relation cell.relationKey) := by
+  unfold facpaScore
+  exact Real.exp_add _ _
+
+/-- The common row score: content address, factorized relational address and
+    bounded history statistics all contribute to the same scalar energy. -/
+def sharedCellBaseLogit {keyDim factorDim valueDim : Nat}
+    (w : ScoreWeights) (q : FactorQuery keyDim factorDim)
+    (cell : SharedCell keyDim factorDim valueDim)
+    (history : HistorySignal) : ℝ :=
+  dot q.content cell.keyMean +
+    w.entity * dot q.entity cell.entityKey +
+    w.relation * dot q.relation cell.relationKey +
+    w.priority * history.priority +
+    w.usage * history.usage +
+    w.novelty * history.novelty -
+    w.interference * history.interference +
+    w.retention * history.retention
+
+def poleKey {keyDim factorDim valueDim : Nat}
+    (cell : SharedCell keyDim factorDim valueDim) (positive : Bool) : Vec keyDim :=
+  if positive then vadd cell.keyMean cell.keyContrast
+  else vsub cell.keyMean cell.keyContrast
+
+def poleValue {keyDim factorDim valueDim : Nat}
+    (cell : SharedCell keyDim factorDim valueDim) (positive : Bool) : Vec valueDim :=
+  if positive then vadd cell.valueMean cell.valueContrast
+  else vsub cell.valueMean cell.valueContrast
+
+/-- CMT's equal-mass contrast poles are two atoms generated from one cell. -/
+noncomputable def cmtPoleLogit {keyDim factorDim valueDim : Nat}
+    (w : ScoreWeights) (q : FactorQuery keyDim factorDim)
+    (cell : SharedCell keyDim factorDim valueDim)
+    (history : HistorySignal) (positive : Bool) : ℝ :=
+  sharedCellBaseLogit w q cell history +
+    (if positive then dot q.content cell.keyContrast
+     else - dot q.content cell.keyContrast) +
+    Real.log (cell.mass / 2)
+
+theorem cmt_cell_log_partition {keyDim factorDim valueDim : Nat}
+    (w : ScoreWeights) (q : FactorQuery keyDim factorDim)
+    (cell : SharedCell keyDim factorDim valueDim)
+    (history : HistorySignal) (hmass : 0 < cell.mass) :
+    Real.log (Real.exp (cmtPoleLogit w q cell history true) +
+      Real.exp (cmtPoleLogit w q cell history false)) =
+      Real.log cell.mass + sharedCellBaseLogit w q cell history +
+        Real.log (expCosh (dot q.content cell.keyContrast)) := by
+  simpa [cmtPoleLogit, twoPoleLogPartition] using
+    (twoPole_log_partition_collapse (n := cell.mass) hmass
+      (sharedCellBaseLogit w q cell history)
+      (dot q.content cell.keyContrast))
+
+theorem cmt_cell_value_collapse {keyDim factorDim valueDim : Nat}
+    (w : ScoreWeights) (q : FactorQuery keyDim factorDim)
+    (cell : SharedCell keyDim factorDim valueDim)
+    (history : HistorySignal) (j : Fin valueDim) :
+    twoPoleValue (sharedCellBaseLogit w q cell history)
+      (dot q.content cell.keyContrast) (cell.valueMean j)
+      (cell.valueContrast j) =
+      cell.valueMean j +
+        cell.valueContrast j * expTanh (dot q.content cell.keyContrast) := by
+  exact twoPole_value_collapse _ _ _ _
+
+/-- SET retention is a constraint on the same finite set of record rows. -/
+structure RetentionChoice (slots : Nat) where
+  keep : Fin slots → Bool
+
+def retentionFeasible {slots : Nat}
+    (occupied protected : Fin slots → Bool)
+    (choice : RetentionChoice slots) (budget : Nat) : Prop :=
+  (∀ i, protected i = true → choice.keep i = true) ∧
+  (∀ i, choice.keep i = true → occupied i = true) ∧
+  (Finset.univ.filter (fun i => choice.keep i = true)).card ≤ budget
+
+theorem retention_respects_budget {slots : Nat}
+    (occupied protected : Fin slots → Bool)
+    (choice : RetentionChoice slots) (budget : Nat)
+    (h : retentionFeasible occupied protected choice budget) :
+    (Finset.univ.filter (fun i => choice.keep i = true)).card ≤ budget :=
+  h.2.2
+
+theorem retention_preserves_protected {slots : Nat}
+    (occupied protected : Fin slots → Bool)
+    (choice : RetentionChoice slots) (budget : Nat)
+    (h : retentionFeasible occupied protected choice budget)
+    (i : Fin slots) (hp : protected i = true) :
+    choice.keep i = true :=
+  h.1 i hp
+
+/-- All evidence competes in one finite support. Sum.inl is the single
+    synaptic-matrix read; Sum.inr is one contrast pole of a shared record row. -/
+abbrev JointAtom (slots : Nat) := Sum Unit (Fin slots × Bool)
+
+structure JointEvidence (slots keyDim factorDim valueDim : Nat) where
+  query : FactorQuery keyDim factorDim
+  scope : QueryScope
+  weights : ScoreWeights
+  cells : Fin slots → SharedCell keyDim factorDim valueDim
+  history : Fin slots → HistorySignal
+  occupied : Fin slots → Bool
+  retention : RetentionChoice slots
+  synapticScore : ℝ
+  synapticValue : Vec valueDim
+
+def atomEligible {slots keyDim factorDim valueDim : Nat}
+    (e : JointEvidence slots keyDim factorDim valueDim) :
+    JointAtom slots → Prop
+  | Sum.inl _ => True
+  | Sum.inr (i, _) =>
+      e.occupied i = true ∧ e.retention.keep i = true ∧
+        cellEligible e.scope (e.cells i)
+
+def atomScore {slots keyDim factorDim valueDim : Nat}
+    (e : JointEvidence slots keyDim factorDim valueDim) :
+    JointAtom slots → ℝ
+  | Sum.inl _ => e.synapticScore
+  | Sum.inr (i, side) =>
+      cmtPoleLogit e.weights e.query (e.cells i) (e.history i) side
+
+def atomValue {slots keyDim factorDim valueDim : Nat}
+    (e : JointEvidence slots keyDim factorDim valueDim) :
+    JointAtom slots → Vec valueDim
+  | Sum.inl _ => e.synapticValue
+  | Sum.inr (i, side) => poleValue (e.cells i) side
+
+noncomputable def atomWeight {slots keyDim factorDim valueDim : Nat}
+    (e : JointEvidence slots keyDim factorDim valueDim)
+    (a : JointAtom slots) : ℝ :=
+  if atomEligible e a then Real.exp (atomScore e a) else 0
+
+noncomputable def jointPartition {slots keyDim factorDim valueDim : Nat}
+    (e : JointEvidence slots keyDim factorDim valueDim) : ℝ :=
+  ∑ a : JointAtom slots, atomWeight e a
+
+noncomputable def jointProbability {slots keyDim factorDim valueDim : Nat}
+    (e : JointEvidence slots keyDim factorDim valueDim)
+    (a : JointAtom slots) : ℝ :=
+  atomWeight e a / jointPartition e
+
+noncomputable def jointRead {slots keyDim factorDim valueDim : Nat}
+    (e : JointEvidence slots keyDim factorDim valueDim) : Vec valueDim :=
+  fun j => ∑ a : JointAtom slots,
+    jointProbability e a * atomValue e a j
+
+noncomputable def recordProbability {slots keyDim factorDim valueDim : Nat}
+    (e : JointEvidence slots keyDim factorDim valueDim)
+    (i : Fin slots) : ℝ :=
+  ∑ side : Bool, jointProbability e (Sum.inr (i, side))
+
+theorem atomWeight_nonneg {slots keyDim factorDim valueDim : Nat}
+    (e : JointEvidence slots keyDim factorDim valueDim)
+    (a : JointAtom slots) : 0 ≤ atomWeight e a := by
+  unfold atomWeight
+  split
+  · exact le_of_lt (Real.exp_pos _)
+  · norm_num
+
+theorem jointPartition_pos {slots keyDim factorDim valueDim : Nat}
+    (e : JointEvidence slots keyDim factorDim valueDim) :
+    0 < jointPartition e := by
+  classical
+  unfold jointPartition
+  have hnonneg : ∀ a ∈ Finset.univ, 0 ≤ atomWeight e a := by
+    intro a ha
+    exact atomWeight_nonneg e a
+  have hsent : 0 < atomWeight e (Sum.inl ()) := by
+    simp [atomWeight, atomEligible]
+    exact Real.exp_pos _
+  have hle : atomWeight e (Sum.inl ()) ≤
+      ∑ a ∈ Finset.univ, atomWeight e a := by
+    apply Finset.single_le_sum
+    · intro a ha
+      exact hnonneg a ha
+    · simp
+  exact lt_of_lt_of_le hsent (by simpa using hle)
+
+theorem jointProbability_nonneg {slots keyDim factorDim valueDim : Nat}
+    (e : JointEvidence slots keyDim factorDim valueDim)
+    (a : JointAtom slots) : 0 ≤ jointProbability e a := by
+  unfold jointProbability
+  exact div_nonneg (atomWeight_nonneg e a) (le_of_lt (jointPartition_pos e))
+
+theorem jointProbability_normalized {slots keyDim factorDim valueDim : Nat}
+    (e : JointEvidence slots keyDim factorDim valueDim) :
+    ∑ a : JointAtom slots, jointProbability e a = 1 := by
+  classical
+  unfold jointProbability jointPartition
+  rw [Finset.sum_div]
+  exact div_self (ne_of_gt (by
+    apply Finset.sum_pos'
+    · intro a ha
+      exact atomWeight_nonneg e a
+    · refine ⟨Sum.inl (), Finset.mem_univ _, ?_⟩
+      simp [atomWeight, atomEligible]
+      exact Real.exp_pos _))
+
+theorem ineligible_record_has_zero_probability {slots keyDim factorDim valueDim : Nat}
+    (e : JointEvidence slots keyDim factorDim valueDim)
+    (i : Fin slots) (hi : ¬ (e.occupied i = true ∧
+      e.retention.keep i = true ∧ cellEligible e.scope (e.cells i))) :
+    recordProbability e i = 0 := by
+  classical
+  unfold recordProbability
+  apply Finset.sum_eq_zero
+  intro side hs
+  unfold jointProbability atomWeight atomEligible
+  simp [hi]
+
+/-- One state contains recurrent workspace, the one synaptic matrix, one
+    shared typed/moment record table, and bounded per-row statistics. -/
+structure SystemState (hidden keyDim factorDim valueDim slots : Nat) where
+  recurrent : Vec hidden
+  workspace : Vec hidden
+  synaptic : SynMatrix keyDim valueDim
+  cells : Fin slots → SharedCell keyDim factorDim valueDim
+  history : Fin slots → HistorySignal
+  occupied : Fin slots → Bool
+  protected : Fin slots → Bool
+  retained : Fin slots → Bool
+  cursor : Nat
+
+/-- The single-step maps consume the same query, evidence measure, posterior
+    read and per-row posterior. The functions encode learned WSUA projections
+    and gates, not independent memory modules. -/
+structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDim : Nat) where
+  makeQuery : Vec hidden → Vec hidden → Vec inputDim →
+    FactorQuery keyDim factorDim
+  makeScope : Vec inputDim → QueryScope
+  weights : ScoreWeights
+  synapticScore : SynMatrix keyDim valueDim →
+    FactorQuery keyDim factorDim → ℝ
+  synapticValue : SynMatrix keyDim valueDim →
+    FactorQuery keyDim factorDim → Vec valueDim
+  cogUpdate : Vec hidden → Vec hidden → Vec inputDim → Vec valueDim →
+    Vec hidden × Vec hidden
+  synapticUpdate : SynMatrix keyDim valueDim →
+    FactorQuery keyDim factorDim → Vec valueDim → SynMatrix keyDim valueDim
+  recordUpdate : (Fin slots → SharedCell keyDim factorDim valueDim) →
+    (Fin slots → Bool) → (Fin slots → ℝ) → Vec valueDim →
+    (Fin slots → SharedCell keyDim factorDim valueDim) ×
+      (Fin slots → Bool)
+  historyUpdate : (Fin slots → HistorySignal) →
+    (Fin slots → ℝ) → Vec valueDim → Fin slots → HistorySignal
+  decode : Vec hidden → Vec hidden → Vec valueDim → Vec outputDim
+
+/-- One mathematical WSUA transition. A single joint posterior read is shared
+    by recurrent/workspace evolution, synaptic plasticity, record lifecycle
+    and bounded-history adaptation. Every update sees the same prior state. -/
+noncomputable def systemStep
+    {hidden inputDim keyDim factorDim valueDim slots outputDim : Nat}
+    (K : SystemKernel hidden inputDim keyDim factorDim valueDim slots outputDim)
+    (M : SystemState hidden keyDim factorDim valueDim slots)
+    (x : Vec inputDim) :
+    SystemState hidden keyDim factorDim valueDim slots × Vec outputDim := by
+  let q := K.makeQuery M.recurrent M.workspace x
+  let scope := K.makeScope x
+  let retention : RetentionChoice slots := ⟨M.retained⟩
+  let evidence : JointEvidence slots keyDim factorDim valueDim :=
+    { query := q
+      scope := scope
+      weights := K.weights
+      cells := M.cells
+      history := M.history
+      occupied := M.occupied
+      retention := retention
+      synapticScore := K.synapticScore M.synaptic q
+      synapticValue := K.synapticValue M.synaptic q }
+  let z := jointRead evidence
+  let rowMass := recordProbability evidence
+  let (hNext, wNext) := K.cogUpdate M.recurrent M.workspace x z
+  let sNext := K.synapticUpdate M.synaptic q z
+  let (cellsNext, occupiedNext) :=
+    K.recordUpdate M.cells M.occupied rowMass z
+  let historyNext := fun i => K.historyUpdate M.history rowMass z i
+  let next : SystemState hidden keyDim factorDim valueDim slots :=
+    { recurrent := hNext
+      workspace := wNext
+      synaptic := sNext
+      cells := cellsNext
+      history := historyNext
+      occupied := occupiedNext
+      protected := M.protected
+      retained := M.retained
+      cursor := M.cursor + 1 }
+  exact (next, K.decode hNext wNext z)
+
+theorem systemStep_advances_one_event
+    {hidden inputDim keyDim factorDim valueDim slots outputDim : Nat}
+    (K : SystemKernel hidden inputDim keyDim factorDim valueDim slots outputDim)
+    (M : SystemState hidden keyDim factorDim valueDim slots)
+    (x : Vec inputDim) :
+    (systemStep K M x).1.cursor = M.cursor + 1 := by
+  simp [systemStep]
+
+end Joint
