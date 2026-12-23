@@ -11,6 +11,7 @@ from foundation.v2.wsua.joint_operator import (
     ScoreWeights,
     SharedCell,
     SourceHandle,
+    SourceReadWitness,
     cell_eligible,
     cmt_pole_logit,
     facpa_score,
@@ -30,7 +31,8 @@ class SharedOperatorTests(unittest.TestCase):
             relation=(1.0, 0.0),
         )
         self.scope = QueryScope(
-            source_id=7, version_id=3, valid_time=25, as_of=30, exact_only=False
+            source_id=7, version_id=3, valid_time=25, as_of=30,
+            query_position=108, exact_only=False
         )
         self.weights = ScoreWeights(
             entity=0.5, relation=0.25, priority=0.1, usage=0.2,
@@ -100,11 +102,28 @@ class SharedOperatorTests(unittest.TestCase):
             **{**self.cell.__dict__, "handle": None}
         )
         self.assertTrue(source_reference_allowed(self.scope, no_handle))
-        exact_scope = QueryScope(7, 3, 25, 30, exact_only=True)
+        exact_scope = QueryScope(7, 3, 25, 30, 108, exact_only=True)
         self.assertFalse(source_reference_allowed(exact_scope, no_handle))
+        self.assertFalse(source_reference_allowed(exact_scope, self.cell))
+        witness = SourceReadWitness(
+            handle=self.cell.handle,
+            observed_digest=12345,
+            observed_tokenizer_revision=2,
+            observed_start=100,
+            observed_end=108,
+            key_payload=(0.9, 0.1),
+            value_payload=(6.0, -2.0),
+        )
+        exact_cell = SharedCell(
+            **{**self.cell.__dict__, "source_read": witness}
+        )
+        self.assertTrue(source_reference_allowed(exact_scope, exact_cell))
         self.assertTrue(source_handle_valid(
-            self.cell.handle, self.cell.lifecycle, exact_scope.as_of
+            self.cell.handle, self.cell.lifecycle, exact_scope.as_of,
+            exact_scope.query_position
         ))
+        future_scope = QueryScope(7, 3, 25, 30, 107, exact_only=True)
+        self.assertFalse(source_reference_allowed(future_scope, exact_cell))
 
     def test_set_constraints_share_one_table_budget(self):
         occupied = (True, True, True, False)
@@ -174,6 +193,36 @@ class SharedOperatorTests(unittest.TestCase):
         )
         self.assertEqual(read, (3.0, -2.0))
         self.assertEqual(posterior, {("synaptic", None, None): 1.0})
+
+
+    def test_source_read_payload_becomes_the_same_record_cell_value(self):
+        witness = SourceReadWitness(
+            handle=self.cell.handle,
+            observed_digest=12345,
+            observed_tokenizer_revision=2,
+            observed_start=100,
+            observed_end=108,
+            key_payload=(0.9, 0.1),
+            value_payload=(6.0, -2.0),
+        )
+        exact_cell = SharedCell(
+            **{**self.cell.__dict__, "source_read": witness}
+        )
+        exact_scope = QueryScope(7, 3, 25, 30, 108, exact_only=True)
+        read, posterior = shared_posterior_read(
+            query=self.query,
+            weights=self.weights,
+            synaptic_score=-1.0,
+            synaptic_value=(0.0, 0.0),
+            cells=(exact_cell,),
+            histories=(self.history,),
+            occupied=(True,),
+            scope=exact_scope,
+            retention=RetentionChoice((True,)),
+        )
+        self.assertIn(("record", 0, True), posterior)
+        self.assertTrue(isclose(sum(posterior.values()), 1.0))
+        self.assertGreater(read[0], 0.0)
 
 
 if __name__ == "__main__":
