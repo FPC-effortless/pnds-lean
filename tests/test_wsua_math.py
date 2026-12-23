@@ -2,6 +2,7 @@
 from fractions import Fraction as F
 import random
 import unittest
+from math import isclose
 
 from foundation.v2.wsua.wsua_math import (
     RecordVersion,
@@ -21,6 +22,10 @@ from foundation.v2.wsua.wsua_math import (
     record_visible,
     residual_write,
     synaptic_read,
+    two_pole_log_partition,
+    two_pole_log_partition_collapsed,
+    two_pole_value,
+    two_pole_value_collapsed,
 )
 
 
@@ -160,6 +165,40 @@ class MomentMergeTests(unittest.TestCase):
             ),
             contrast**2,
         )
+
+
+class CMTTwoPoleCollapseTests(unittest.TestCase):
+    def test_log_partition_collapse(self):
+        for n in (0.25, 1.0, 3.5, 128.0):
+            for a in (-4.0, -0.5, 0.0, 1.25, 5.0):
+                for b in (-3.0, -1.0, 0.0, 0.75, 2.5):
+                    self.assertTrue(
+                        isclose(
+                            two_pole_log_partition(n, a, b),
+                            two_pole_log_partition_collapsed(n, a, b),
+                            rel_tol=1e-12,
+                            abs_tol=1e-12,
+                        )
+                    )
+
+    def test_value_collapse(self):
+        for a in (-2.0, 0.0, 1.5):
+            for b in (-3.0, -0.25, 0.0, 1.25, 4.0):
+                for mean, contrast in ((2.0, 0.5), (-1.0, 3.0), (0.0, 0.0)):
+                    self.assertTrue(
+                        isclose(
+                            two_pole_value(a, b, mean, contrast),
+                            two_pole_value_collapsed(a, b, mean, contrast),
+                            rel_tol=1e-12,
+                            abs_tol=1e-12,
+                        )
+                    )
+
+    def test_rejects_nonpositive_mass(self):
+        with self.assertRaises(ValueError):
+            two_pole_log_partition(0.0, 0.0, 0.0)
+        with self.assertRaises(ValueError):
+            two_pole_log_partition_collapsed(-1.0, 0.0, 0.0)
 
 
 class RecordContractTests(unittest.TestCase):
