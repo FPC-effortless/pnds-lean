@@ -100,6 +100,26 @@ class RetentionChoice:
     keep: tuple[bool, ...]
 
 
+@dataclass(frozen=True)
+class UnifiedLossTerms:
+    token_cross_entropy: float
+    exact_counterfactual: float
+    source_counterfactual: float
+
+
+def unified_objective(terms: UnifiedLossTerms) -> float:
+    """One WSUA objective over the shared trajectory.
+
+    Coefficients match the current full-objective source: CE + .03 exact
+    counterfactual + .03 source counterfactual.
+    """
+    return (
+        terms.token_cross_entropy
+        + 0.03 * terms.exact_counterfactual
+        + 0.03 * terms.source_counterfactual
+    )
+
+
 def _dot(left: Sequence[float], right: Sequence[float]) -> float:
     if len(left) != len(right):
         raise ValueError("dot-product dimensions differ")
