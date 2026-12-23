@@ -1,67 +1,68 @@
-# WSUA Unified mathematical formalization — v2 (initial)
+# WSUA Unified mathematical formalization — v2
 
-**Mathematical home:** `FPC-effortless/pnds-lean`  
-**Implementation and empirical evidence:** `FPC-effortless/woyengi-research-evidence`  
-**Scope:** exact-real operator contracts for the single unified WSUA state. This is an additive formalization; it does not create a new neural architecture or replace existing WSUA research.
+**Mathematical home:** FPC-effortless/pnds-lean  
+**Implementation and empirical evidence:** FPC-effortless/woyengi-research-evidence  
+**Formal entrypoint:** PNDS/WSUAUnified.lean  
+**Unified operator specification:** [JOINT-OPERATOR.md](JOINT-OPERATOR.md)
 
-## Why this layer exists
+## Architectural rule
 
-The unified WSUA proposal is a shared state and shared memory lifecycle, not six independent memory modules. The mathematical state interface is
+WSUA is one mathematical system, not a pipeline or a merger of independent memory modules. Its shared state is
 
 \[
-\mathcal M_t=(r_t,S_t,R_t,p_t,W_t),
+\mathcal M_t=(r_t,W_t,S_t,R_t,H_t,p_t),
 \]
 
-where `r` is recurrent context, `S` is one associative matrix, `R` is one fixed-slot typed record table, `p` is the absolute cursor/coverage position, and `W` is boundary workspace. The Lean `UnifiedState` structure fixes these as one product state. It does **not** define a complete transition function because the full unified candidate's record, recurrent, readout and lifecycle semantics are not yet source-complete.
+with recurrent/workspace state, one associative matrix, one finite typed/moment record table, bounded per-row history statistics, and an absolute cursor.
 
-The functional neuroscience descriptions (COG as active workspace, FACPA-like addressing, CMT-like consolidation, SET-like selection and WD-1-derived plasticity) are analogies. They are not biological claims and are not represented as separate state banks here.
+COG contributes the recurrent query/state maps. FACPA contributes entity/relation factors to the common row score. CMT describes each compressed cell by centroid/contrast poles. SET constrains which rows may participate under one protected fixed-capacity budget. WD-1-derived plasticity updates the one synaptic matrix. LRC contributes provenance-checked source references carried by the same records. All evidence competes in one partition function and produces one posterior-weighted read. The same read is consumed by the recurrent, synaptic, record and history updates.
 
-## Formalized operators
+No FACPA/CMT/SET/LRC memory banks, independent output heads, or separate reader normalizers are introduced. The functional neuroscience analogy remains an analogy, not a claim of biological consciousness.
 
-`PNDS/WSUAUnified.lean` and `foundation/v2/wsua/wsua_math.py` provide paired Lean/Python definitions for the following.
+## Formalized exact-real contracts
 
-1. **Key-by-value synaptic read and predictive-residual write.**
-   \[
-   \operatorname{read}(S,q)=S^\top q,\qquad
-   S'=S+\eta f(y-S^\top f)^\top.
-   \]
-   The write error at its own address is multiplied by `1 - η‖f‖²`. A unit address with unit gain recovers the written value exactly in real arithmetic. Any query orthogonal to `f` is unaffected by this rank-one write. The residual update is an opt-in mathematical candidate; the trained WSUA baseline remains the additive write until separately qualified.
+The existing Lean module includes:
 
-2. **Symmetric rank-one erase and grouped diagonal decay.**
-   \[
-   E(x)=(I-\beta ee^\top)x,\qquad D(x)_i=d_i x_i.
-   \]
-   Lean proves the exact energy identity for `E` and a conditional non-expansion bound when `0≤β≤1` and `‖e‖²≤1`. For `0≤d_i≤ρ`, it proves `‖D x‖²≤ρ²‖x‖²`. These results lift to the full key-by-value matrix through a squared-Frobenius bound. The composed synaptic operator is explicitly defined as grouped decay → symmetric erase → residual write. This is a fixed-coefficient state-energy bound, not a memory-retention, capacity, recall or full-Jacobian theorem.
+- Key-by-value associative reads and predictive-residual write identities, including address-local error reduction and orthogonal-query invariance.
+- Symmetric rank-one erase energy identity and conditional non-expansion.
+- Grouped diagonal decay, vector energy and full-matrix Frobenius bounds.
+- One composed synaptic operator: decay → erase → residual write.
+- Weighted moment and covariance merge identities.
+- Equal-mass CMT two-pole log-partition collapse to log-cosh and value collapse to tanh.
+- Typed source/version and bitemporal visibility.
 
-3. **Moment-preserving consolidation and CMT two-pole collapse.**
-   The shared record-table merge uses normalized mass weights and between-centroid terms:
-   \[
-   \mu=a\mu_L+b\mu_R,\quad
-   v=a v_L+b v_R+ab(\mu_L-\mu_R)^2,
-   \]
-   \[
-   c=a c_L+b c_R+ab(k_L-k_R)(y_L-y_R).
-   \]
-   Lean proves preservation of the weighted raw second moment and raw mixed moment when `a+b=1`. It also proves the equal-mass CMT two-pole log-partition collapse to `log(n)+a+log(cosh(b))` and the weighted value collapse to `mean+contrast*tanh(b)`, using explicit exponential definitions. This does not prove preservation of arbitrary higher moments, exact key/value records, or non-adjacent merges.
+The new PNDS.WSUAUnified.Joint layer defines:
 
-4. **Typed record visibility.**
-   A record is eligible only when source ID and version match, valid-time contains the queried world time, and record-time is no later than the as-of time. Future-known facts, wrong sources and wrong versions are excluded by construction. This formalizes a proposed schema contract; the current trained WSUA checkpoint does not yet provide verified lexical source/version identities.
+- One factorized content/entity/relation query score.
+- One shared cell schema containing both CMT moments and optional LRC provenance handle.
+- A SET retention feasibility constraint over the same finite row table.
+- A common atom set containing one synaptic candidate and the two poles of each eligible record.
+- One partition function, one normalized posterior and one posterior-weighted read.
+- A parameterized single state transition that passes the same query, evidence posterior and read to recurrent/workspace evolution, synaptic plasticity, record commitment and bounded-history adaptation.
 
-5. **One bounded product state.**
-   `UnifiedState` holds recurrent state, the one synaptic matrix, a `Fin slots` record table, a cursor and workspace. The table has a static slot bound by type. This says nothing about how much information those slots preserve.
+The paired standard-library Python references are in foundation/v2/wsua/. Tests use exact rational arithmetic where applicable and numerical comparisons for exponential/logarithmic identities.
 
-## What is intentionally not claimed
+## Evidence boundary
 
-- No theorem says the complete nonlinear WSUA recurrence is associative or parallel-scan safe. Its state-dependent gates and grouped decay/erase order must not be collapsed into an affine scan without a separate derivation.
-- No full neural graph, PyTorch source-to-Lean refinement, gradient/Adam, finite-precision, checkpoint restoration or GPU equivalence has been proved.
-- No theorem proves autonomous exact historical recall, source attribution, interference resistance, long-context learning, or useful retention from a fixed number of records.
-- No empirical speedup, memory-cost reduction, intelligence gain or compute multiplier follows from these identities.
-- CMT unequal-mass/multi-pole variants, full COG scan conditions, FACPA factorization, SET selected-row adjoint and WACM hardware reductions remain separate proof obligations; they are not silently promoted by importing another architecture's result.
+The source-bound WD-1-aligned WSUA audit and the open-evolution implementation are not the same thing as a trained, fully integrated model. The open source path is an untrained sequential reference. External LRC source registration and indexed source-byte lookup are not yet implemented in WSUA. FACPA's behavioral evidence is not proof of autonomous exact retrieval. CMT's identities apply to the stated equal-mass two-pole construction. SET's feasible-set theorem does not yet prove that the learned retention policy optimizes future utility.
+
+The formalization therefore proves selected mathematical contracts and defines one joint operator schema. It does not yet prove the concrete PyTorch graph refines that schema, nor that the trained model learns all paths or improves exact-source recall.
+
+## What remains open
+
+- Source-to-Lean refinement for every learned projection, gate, mask, update, gradient and optimizer step.
+- A proved optimal retention/admission policy, including protected overflow, eviction and tie-breaking.
+- Exact record merge invariants for mass, source, version, interval, coverage and restoration.
+- Real LRC registry, authenticated digest/offset resolution, source permission and strict-prefix proof.
+- Full causal read-before-write and counterfactual noninterference.
+- Full nonlinear recurrence stability and legal parallel-scan boundary.
+- Finite-precision and hardware equivalence.
+- Independent multi-seed long-context training, source-exclusive free-generation recall and cost per successful task.
 
 ## Run checks
 
-Commands:
-- python3 -m unittest discover -s tests -p 'test_wsua_math.py' -v
-- lake build 'PNDS' 'Audit'
+    python3 -m unittest discover -s tests -p 'test_wsua_math.py' -v
+    python3 -m unittest discover -s tests -p 'test_wsua_joint_operator.py' -v
+    lake build 'PNDS' 'Audit'
 
-**CI verification: PASSED** on commit `c49fa04721048a9952d90991278ede35ce448c86` (run [51452435250](https://github.com/FPC-effortless/pnds-lean/actions/runs/51452435250)). The configured Lean 4 / Mathlib build compiled `PNDS.WSUAUnified`, generated its required `.olean`, completed the axiom audit, and passed the no-`sorry` check. The Python suites also passed: 9 foundation tests, 12 variant-math tests and 21 WSUA reference tests. The WSUA theorem audit lists only Lean's standard foundational axioms (`propext`, `Classical.choice`, `Quot.sound`); no project-admitted WSUA theorem was found.
+The earlier synaptic and CMT operator layer passed the configured Lean 4 / Mathlib build, no-sorry check and axiom audit in [run 51453835345](https://github.com/FPC-effortless/pnds-lean/actions/runs/51453835345). The current joint-operator extension is being validated in CI. Do not mark it machine-checked until that run has compiled the updated module and completed the axiom audit.
