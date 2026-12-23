@@ -749,11 +749,12 @@ theorem mismatched_source_handle_rejected {keyDim factorDim valueDim : Nat}
     (hwrong : h.sourceId ≠ cell.lifecycle.sourceId ∨
       h.versionId ≠ cell.lifecycle.versionId) :
     ¬ sourceReferenceAllowed scope cell := by
-  simp [sourceReferenceAllowed, hh]
-  intro hs hv
-  rcases hwrong with hs' | hv'
-  · exact hs' hs
-  · exact hv' hv
+  simp only [sourceReferenceAllowed, hh]
+  intro hallowed
+  rcases hallowed with ⟨hsource, hversion, _⟩
+  rcases hwrong with hs | hv
+  · exact hs hsource
+  · exact hv hversion
 
 /-- FACPA's factorized address contribution. Entity and relation are scored
     against the same row and are added before the common normalization. -/
