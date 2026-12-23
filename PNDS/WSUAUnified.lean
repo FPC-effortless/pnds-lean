@@ -77,7 +77,7 @@ theorem dot_self_nonneg {n : Nat} (x : Vec n) : 0 ≤ dot x x := by
   unfold dot
   apply Finset.sum_nonneg
   intro i hi
-  exact sq_nonneg (x i)
+  simpa [pow_two] using sq_nonneg (x i)
 
 /-- Read a key-addressed associative matrix: the returned vector is Sᵀq. -/
 def synRead {keyDim valueDim : Nat}
@@ -149,6 +149,8 @@ theorem residualWrite_exact_on_unit_address {keyDim valueDim : Nat}
     synRead (residualWrite S f y η) f j = y j := by
   have h := residualWrite_error S f y η j
   rw [hη, hunit] at h
+  have hzero : y j - synRead (residualWrite S f y η) f j = 0 := by
+    simpa using h
   linarith
 
 /-- A query orthogonal to the write direction is unchanged by a residual write. -/
@@ -232,6 +234,7 @@ theorem diagonalDecay_energy_bound {n : Nat}
     dot (diagonalDecay d x) (diagonalDecay d x) ≤
       ρ ^ 2 * dot x x := by
   unfold dot diagonalDecay
+  rw [← Finset.mul_sum]
   apply Finset.sum_le_sum
   intro i hi
   have hd2 : (d i) ^ 2 ≤ ρ ^ 2 := by nlinarith [hd0 i, hdρ i, hρ]
