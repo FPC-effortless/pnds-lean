@@ -15,6 +15,8 @@ from foundation.v2.wsua.wsua_math import (
     left_rank_one_erase,
     synaptic_precondition,
     unified_synaptic_operator,
+    synaptic_write_by_rule,
+    unified_synaptic_operator_with_rule,
     merged_covariance,
     merged_mean,
     merged_variance,
@@ -286,6 +288,62 @@ class UnifiedMatrixOperatorTests(unittest.TestCase):
         factor = 1 - eta * dot(address, address)
         for old, new, wanted in zip(before, after, target):
             self.assertEqual(wanted - new, factor * (wanted - old))
+
+    def test_synaptic_write_law_control_uses_same_matrix_state(self):
+        matrix = (
+            (F(2, 3), F(1, 5)),
+            (F(-1, 7), F(3, 8)),
+        )
+        address = (F(3, 5), F(4, 5))
+        target = (F(7, 9), F(-2, 3))
+        gain = F(2, 5)
+        additive = synaptic_write_by_rule(
+            "additive", matrix, address, target, gain
+        )
+        expected_additive = tuple(
+            tuple(
+                matrix[i][j] + gain * address[i] * target[j]
+                for j in range(2)
+            )
+            for i in range(2)
+        )
+        self.assertEqual(additive, expected_additive)
+        residual = synaptic_write_by_rule(
+            "predictive_residual", matrix, address, target, gain
+        )
+        self.assertEqual(
+            residual, residual_write(matrix, address, target, gain)
+        )
+
+    def test_full_unified_synaptic_operator_supports_both_write_controls(self):
+        matrix = (
+            (F(2, 3), F(1, 5)),
+            (F(-1, 7), F(3, 8)),
+        )
+        decay = (F(1, 2), F(3, 4))
+        erase = (F(3, 5), F(4, 5))
+        address = (F(4, 5), F(-3, 5))
+        target = (F(7, 9), F(-2, 3))
+        beta, eta = F(1, 2), F(2, 5)
+        preconditioned = synaptic_precondition(decay, erase, matrix, beta)
+        self.assertEqual(
+            unified_synaptic_operator_with_rule(
+                "predictive_residual", decay, erase, address, matrix,
+                beta, eta, target
+            ),
+            unified_synaptic_operator(
+                decay, erase, address, matrix, beta, eta, target
+            ),
+        )
+        self.assertEqual(
+            unified_synaptic_operator_with_rule(
+                "additive", decay, erase, address, matrix,
+                beta, eta, target
+            ),
+            synaptic_write_by_rule(
+                "additive", preconditioned, address, target, eta
+            ),
+        )
 
     def test_left_matrix_operators_match_column_operators(self):
         matrix = (
