@@ -95,6 +95,72 @@ def decay_then_erase(
     return rank_one_erase(direction, diagonal_decay(decay, state), gain)
 
 
+def matrix_frobenius_sq(matrix: Matrix) -> Scalar:
+    """Squared Frobenius energy of a key-by-value matrix."""
+    rows, columns = _check_matrix(matrix)
+    return sum(
+        (dot(tuple(matrix[i][j] for i in range(rows)),
+             tuple(matrix[i][j] for i in range(rows)))
+         for j in range(columns)),
+        0,
+    )
+
+
+def left_diagonal_decay(decay: Vector, matrix: Matrix) -> tuple[tuple[Scalar, ...], ...]:
+    """Apply grouped diagonal retention on the matrix row/key axis."""
+    rows, _ = _check_matrix(matrix)
+    if len(decay) != rows:
+        raise ValueError("decay dimension must equal the matrix key dimension")
+    return tuple(
+        tuple(decay[i] * value for value in matrix[i])
+        for i in range(rows)
+    )
+
+
+def left_rank_one_erase(
+    direction: Vector, matrix: Matrix, gain: Scalar
+) -> tuple[tuple[Scalar, ...], ...]:
+    """Apply symmetric rank-one erasure to every value column."""
+    rows, columns = _check_matrix(matrix)
+    if len(direction) != rows:
+        raise ValueError("erase direction dimension must equal matrix key dimension")
+    reads = synaptic_read(matrix, direction)
+    return tuple(
+        tuple(
+            matrix[i][j] - gain * reads[j] * direction[i]
+            for j in range(columns)
+        )
+        for i in range(rows)
+    )
+
+
+def synaptic_precondition(
+    decay: Vector, erase_direction: Vector, matrix: Matrix, erase_gain: Scalar
+) -> tuple[tuple[Scalar, ...], ...]:
+    """One pre-write transform: grouped decay followed by rank-one erase."""
+    return left_rank_one_erase(
+        erase_direction,
+        left_diagonal_decay(decay, matrix),
+        erase_gain,
+    )
+
+
+def unified_synaptic_operator(
+    decay: Vector,
+    erase_direction: Vector,
+    write_address: Vector,
+    matrix: Matrix,
+    erase_gain: Scalar,
+    write_gain: Scalar,
+    target: Vector,
+) -> tuple[tuple[Scalar, ...], ...]:
+    """Unified synaptic operator: decay -> erase -> predictive-residual write."""
+    preconditioned = synaptic_precondition(
+        decay, erase_direction, matrix, erase_gain
+    )
+    return residual_write(preconditioned, write_address, target, write_gain)
+
+
 def merged_mean(a: Scalar, b: Scalar, left: Scalar, right: Scalar) -> Scalar:
     return a * left + b * right
 
