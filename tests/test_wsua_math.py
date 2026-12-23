@@ -15,8 +15,8 @@ from foundation.v2.wsua.wsua_math import (
     left_rank_one_erase,
     synaptic_precondition,
     unified_synaptic_operator,
-    synaptic_write_by_rule,
-    unified_synaptic_operator_with_rule,
+    synaptic_write_by_mix,
+    unified_synaptic_operator_with_mix,
     merged_covariance,
     merged_mean,
     merged_variance,
@@ -289,7 +289,7 @@ class UnifiedMatrixOperatorTests(unittest.TestCase):
         for old, new, wanted in zip(before, after, target):
             self.assertEqual(wanted - new, factor * (wanted - old))
 
-    def test_synaptic_write_law_control_uses_same_matrix_state(self):
+    def test_continuous_synaptic_write_mix_has_exact_endpoints(self):
         matrix = (
             (F(2, 3), F(1, 5)),
             (F(-1, 7), F(3, 8)),
@@ -297,9 +297,8 @@ class UnifiedMatrixOperatorTests(unittest.TestCase):
         address = (F(3, 5), F(4, 5))
         target = (F(7, 9), F(-2, 3))
         gain = F(2, 5)
-        additive = synaptic_write_by_rule(
-            "additive", matrix, address, target, gain
-        )
+
+        additive = synaptic_write_by_mix(F(0), matrix, address, target, gain)
         expected_additive = tuple(
             tuple(
                 matrix[i][j] + gain * address[i] * target[j]
@@ -308,14 +307,22 @@ class UnifiedMatrixOperatorTests(unittest.TestCase):
             for i in range(2)
         )
         self.assertEqual(additive, expected_additive)
-        residual = synaptic_write_by_rule(
-            "predictive_residual", matrix, address, target, gain
-        )
-        self.assertEqual(
-            residual, residual_write(matrix, address, target, gain)
-        )
 
-    def test_full_unified_synaptic_operator_supports_both_write_controls(self):
+        residual = synaptic_write_by_mix(F(1), matrix, address, target, gain)
+        self.assertEqual(residual, residual_write(matrix, address, target, gain))
+
+        mix = F(2, 5)
+        blended = synaptic_write_by_mix(mix, matrix, address, target, gain)
+        expected_blend = tuple(
+            tuple(
+                (1 - mix) * additive[i][j] + mix * residual[i][j]
+                for j in range(2)
+            )
+            for i in range(2)
+        )
+        self.assertEqual(blended, expected_blend)
+
+    def test_full_unified_synaptic_operator_uses_one_mix_parameter(self):
         matrix = (
             (F(2, 3), F(1, 5)),
             (F(-1, 7), F(3, 8)),
@@ -326,24 +333,33 @@ class UnifiedMatrixOperatorTests(unittest.TestCase):
         target = (F(7, 9), F(-2, 3))
         beta, eta = F(1, 2), F(2, 5)
         preconditioned = synaptic_precondition(decay, erase, matrix, beta)
+
         self.assertEqual(
-            unified_synaptic_operator_with_rule(
-                "predictive_residual", decay, erase, address, matrix,
-                beta, eta, target
+            unified_synaptic_operator_with_mix(
+                F(1), decay, erase, address, matrix, beta, eta, target
             ),
             unified_synaptic_operator(
                 decay, erase, address, matrix, beta, eta, target
             ),
         )
-        self.assertEqual(
-            unified_synaptic_operator_with_rule(
-                "additive", decay, erase, address, matrix,
-                beta, eta, target
-            ),
-            synaptic_write_by_rule(
-                "additive", preconditioned, address, target, eta
-            ),
-        )
+        for mix in (F(0), F(2, 5), F(1)):
+            self.assertEqual(
+                unified_synaptic_operator_with_mix(
+                    mix, decay, erase, address, matrix, beta, eta, target
+                ),
+                synaptic_write_by_mix(
+                    mix, preconditioned, address, target, eta
+                ),
+            )
+
+    def test_continuous_write_mix_rejects_out_of_range_coefficients(self):
+        matrix = ((F(1), F(0)), (F(0), F(1)))
+        address = (F(1), F(0))
+        target = (F(2), F(3))
+        with self.assertRaises(ValueError):
+            synaptic_write_by_mix(F(-1, 10), matrix, address, target, F(1))
+        with self.assertRaises(ValueError):
+            synaptic_write_by_mix(F(11, 10), matrix, address, target, F(1))
 
     def test_left_matrix_operators_match_column_operators(self):
         matrix = (
