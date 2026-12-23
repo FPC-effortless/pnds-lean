@@ -133,6 +133,8 @@ import PNDS.WSUAUnified
 #check @PNDS.WSUAUnified.Joint.retentionOptimal_maximizes
 #check @PNDS.WSUAUnified.Joint.safeNormalize_norm_sq_le_one
 #check @PNDS.WSUAUnified.Joint.cogTwoHopRefine_content_norm_sq_le_one
+#check @PNDS.WSUAUnified.Joint.cogTwoHopRefine_preserves_entity
+#check @PNDS.WSUAUnified.Joint.cogTwoHopRefine_preserves_relation
 #check @PNDS.WSUAUnified.Joint.retentionOptimal_is_feasible
 #check @PNDS.WSUAUnified.Joint.retentionOptimal_maximizes
 #check @PNDS.WSUAUnified.Joint.safeNormalize_norm_sq_le_one
@@ -194,6 +196,8 @@ import PNDS.WSUAUnified
 #print axioms PNDS.WSUAUnified.Joint.retentionOptimal_maximizes
 #print axioms PNDS.WSUAUnified.Joint.safeNormalize_norm_sq_le_one
 #print axioms PNDS.WSUAUnified.Joint.cogTwoHopRefine_content_norm_sq_le_one
+#print axioms PNDS.WSUAUnified.Joint.cogTwoHopRefine_preserves_entity
+#print axioms PNDS.WSUAUnified.Joint.cogTwoHopRefine_preserves_relation
 #print axioms PNDS.WSUAUnified.Joint.retentionOptimal_is_feasible
 #print axioms PNDS.WSUAUnified.Joint.retentionOptimal_maximizes
 #print axioms PNDS.WSUAUnified.Joint.safeNormalize_norm_sq_le_one
