@@ -681,10 +681,10 @@ def sourceReadVisible {keyDim valueDim : Nat}
     (scope : QueryScope) (record : RecordVersion)
     (read : SourceReadWitness keyDim valueDim) : Prop :=
   sourceHandleValid read.handle record scope.asOf scope.queryPosition ∧
-  read.digestMatches ∧
-  read.tokenizerMatches ∧
-  read.startMatches ∧
-  read.endMatches
+  read.observedDigest = read.handle.digest ∧
+  read.observedTokenizerRevision = read.handle.tokenizerRevision ∧
+  read.observedStart = read.handle.tokenStart ∧
+  read.observedEnd = read.handle.tokenEnd
 
 /-- One shared record cell. A CMT cell stores its centroid and contrast in
     the same key/value coordinates. It does not create another archive. -/
@@ -735,7 +735,7 @@ def sourceReferenceAllowed {keyDim factorDim valueDim : Nat}
 /-- A row is in the shared candidate support only when its source/version,
     world-time validity, record-time availability and external source
     reference (when present) all agree. -/
-def cellEligible {keyDim factorDim valueDim : Nat}
+noncomputable def cellEligible {keyDim factorDim valueDim : Nat}
     (scope : QueryScope) (cell : SharedCell keyDim factorDim valueDim) : Prop :=
   0 < cell.mass ∧
   recordVisible cell.lifecycle scope.sourceId scope.versionId
@@ -771,6 +771,20 @@ theorem facpa_exponential_factorization {keyDim factorDim valueDim : Nat}
   unfold facpaScore
   exact Real.exp_add _ _
 
+/-- Use the verified external source projection when available;
+    otherwise use the learned/compressed centroid in this same shared row. -/
+def cellBaseKey {keyDim factorDim valueDim : Nat}
+    (cell : SharedCell keyDim factorDim valueDim) : Vec keyDim :=
+  match cell.sourceRead with
+  | none => cell.keyMean
+  | some read => read.keyPayload
+
+def cellBaseValue {keyDim factorDim valueDim : Nat}
+    (cell : SharedCell keyDim factorDim valueDim) : Vec valueDim :=
+  match cell.sourceRead with
+  | none => cell.valueMean
+  | some read => read.valuePayload
+
 /-- The common row score: content address, factorized relational address and
     bounded history statistics all contribute to the same scalar energy. -/
 def sharedCellBaseLogit {keyDim factorDim valueDim : Nat}
@@ -785,20 +799,6 @@ def sharedCellBaseLogit {keyDim factorDim valueDim : Nat}
     w.novelty * history.novelty -
     w.interference * history.interference +
     w.retention * history.retention
-
-/-- Use the verified external source projection when available;
-    otherwise use the learned/compressed centroid in this same shared row. -/
-def cellBaseKey {keyDim factorDim valueDim : Nat}
-    (cell : SharedCell keyDim factorDim valueDim) : Vec keyDim :=
-  match cell.sourceRead with
-  | none => cell.keyMean
-  | some read => read.keyPayload
-
-def cellBaseValue {keyDim factorDim valueDim : Nat}
-    (cell : SharedCell keyDim factorDim valueDim) : Vec valueDim :=
-  match cell.sourceRead with
-  | none => cell.valueMean
-  | some read => read.valuePayload
 
 def poleKey {keyDim factorDim valueDim : Nat}
     (cell : SharedCell keyDim factorDim valueDim) (positive : Bool) : Vec keyDim :=
@@ -900,13 +900,13 @@ noncomputable def retentionUtility {keyDim factorDim valueDim : Nat}
     (history : HistorySignal) : ℝ :=
   sharedCellCollapsedLogit w q cell history
 
-def totalRetentionUtility {slots : Nat}
+noncomputable def totalRetentionUtility {slots : Nat}
     (scores : Fin slots → ℝ) (choice : RetentionChoice slots) : ℝ :=
   ∑ i : Fin slots, if choice.keep i then scores i else 0
 
 /-- A valid SET decision is feasible and maximizes the current shared evidence
     utility over every feasible selection under the same hard slot budget. -/
-def retentionOptimal {slots : Nat}
+noncomputable def retentionOptimal {slots : Nat}
     (occupied isProtected : Fin slots → Bool)
     (scores : Fin slots → ℝ) (choice : RetentionChoice slots)
     (budget : Nat) : Prop :=
@@ -1278,8 +1278,9 @@ noncomputable def systemStep
       synapticValue := K.synapticValue M.synaptic q1 }
   let z1 := jointRead evidence1
   let q2 := K.refineQuery q1 z1
-  let evidence2 := evidenceAtQuery evidence1 q2
-    (K.synapticScore M.synaptic q2) (K.synapticValue M.synaptic q2)
+  let evidence2 : JointEvidence slots keyDim factorDim valueDim :=
+    evidenceAtQuery evidence1 q2
+      (K.synapticScore M.synaptic q2) (K.synapticValue M.synaptic q2)
   let z := twoHopRead evidence1 evidence2 K.hopMix
   let rowMass := twoHopRecordProbability evidence1 evidence2 K.hopMix
   let (hNext, wNext) := K.cogUpdate M.recurrent M.workspace x z
