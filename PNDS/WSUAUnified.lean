@@ -424,6 +424,129 @@ theorem equal_two_pole_variance (μ c : ℝ) :
   unfold mergedVariance
   ring
 
+/-- Explicit exponential form of cosh, avoiding any convention about
+    normalization in the CMT two-pole derivation. -/
+def expCosh (x : ℝ) : ℝ := (Real.exp x + Real.exp (-x)) / 2
+
+/-- Explicit exponential form of tanh. -/
+def expTanh (x : ℝ) : ℝ :=
+  (Real.exp x - Real.exp (-x)) / (Real.exp x + Real.exp (-x))
+
+theorem expCosh_pos (x : ℝ) : 0 < expCosh x := by
+  unfold expCosh
+  have hp : 0 < Real.exp x := Real.exp_pos x
+  have hn : 0 < Real.exp (-x) := Real.exp_pos (-x)
+  positivity
+
+/-- The normalized equal-mass two-pole log-sum-exp used by the CMT
+    collapsed-read identity. The mass n is required to be positive. -/
+def twoPoleLogPartition (n a b : ℝ) : ℝ :=
+  Real.log (
+    Real.exp (a + b + Real.log (n / 2)) +
+    Real.exp (a - b + Real.log (n / 2)))
+
+/-- Before taking logarithms, the two poles factor into mass × common
+    amplitude × the explicit cosh term. -/
+theorem twoPole_partition_factor {n : ℝ} (hn : 0 < n) (a b : ℝ) :
+    Real.exp (a + b + Real.log (n / 2)) +
+      Real.exp (a - b + Real.log (n / 2)) =
+      n * Real.exp a * expCosh b := by
+  have hn2 : 0 < n / 2 := by positivity
+  have hplus :
+      Real.exp (a + b + Real.log (n / 2)) =
+        Real.exp a * Real.exp b * (n / 2) := by
+    calc
+      Real.exp (a + b + Real.log (n / 2)) =
+          Real.exp ((a + b) + Real.log (n / 2)) := by congr 1 <;> ring
+      _ = Real.exp (a + b) * Real.exp (Real.log (n / 2)) :=
+        Real.exp_add _ _
+      _ = Real.exp a * Real.exp b * (n / 2) := by
+        rw [Real.exp_add, Real.exp_log hn2]
+        ring
+  have hminus :
+      Real.exp (a - b + Real.log (n / 2)) =
+        Real.exp a * Real.exp (-b) * (n / 2) := by
+    calc
+      Real.exp (a - b + Real.log (n / 2)) =
+          Real.exp ((a + -b) + Real.log (n / 2)) := by congr 1 <;> ring
+      _ = Real.exp (a + -b) * Real.exp (Real.log (n / 2)) :=
+        Real.exp_add _ _
+      _ = Real.exp a * Real.exp (-b) * (n / 2) := by
+        rw [Real.exp_add, Real.exp_log hn2]
+        ring
+  rw [hplus, hminus]
+  unfold expCosh
+  ring
+
+/-- Exact CMT two-pole log-sum-exp collapse:
+    log(exp(a+b+log(n/2)) + exp(a-b+log(n/2)))
+    = log(n) + a + log(cosh(b)). -/
+theorem twoPole_log_partition_collapse {n : ℝ}
+    (hn : 0 < n) (a b : ℝ) :
+    twoPoleLogPartition n a b =
+      Real.log n + a + Real.log (expCosh b) := by
+  apply Real.exp_injective
+  unfold twoPoleLogPartition
+  calc
+    Real.exp (Real.log (
+        Real.exp (a + b + Real.log (n / 2)) +
+        Real.exp (a - b + Real.log (n / 2)))) =
+        Real.exp (a + b + Real.log (n / 2)) +
+          Real.exp (a - b + Real.log (n / 2)) := by
+            rw [Real.exp_log]
+            positivity
+    _ = n * Real.exp a * expCosh b := twoPole_partition_factor hn a b
+    _ = Real.exp (Real.log n + a + Real.log (expCosh b)) := by
+          symm
+          calc
+            Real.exp (Real.log n + a + Real.log (expCosh b)) =
+                Real.exp (Real.log n + a) *
+                  Real.exp (Real.log (expCosh b)) := by
+                    rw [show Real.log n + a + Real.log (expCosh b) =
+                      (Real.log n + a) + Real.log (expCosh b) by ring,
+                      Real.exp_add]
+            _ = (Real.exp (Real.log n) * Real.exp a) *
+                  Real.exp (Real.log (expCosh b)) := by
+                    rw [Real.exp_add]
+            _ = (n * Real.exp a) * expCosh b := by
+                    rw [Real.exp_log hn, Real.exp_log (expCosh_pos b)]
+            _ = n * Real.exp a * expCosh b := by ring
+
+/-- Exact softmax-weighted value of two symmetric poles. -/
+def twoPoleValue (a b mean contrast : ℝ) : ℝ :=
+  (Real.exp (a + b) * (mean + contrast) +
+    Real.exp (a - b) * (mean - contrast)) /
+  (Real.exp (a + b) + Real.exp (a - b))
+
+/-- CMT two-pole value collapse to mean + contrast × tanh(b). -/
+theorem twoPole_value_collapse (a b mean contrast : ℝ) :
+    twoPoleValue a b mean contrast = mean + contrast * expTanh b := by
+  have hplus : Real.exp (a + b) = Real.exp a * Real.exp b :=
+    Real.exp_add a b
+  have hminus : Real.exp (a - b) = Real.exp a * Real.exp (-b) := by
+    calc
+      Real.exp (a - b) = Real.exp (a + -b) := by congr 1 <;> ring
+      _ = Real.exp a * Real.exp (-b) := Real.exp_add a (-b)
+  have hnum :
+      Real.exp (a + b) * (mean + contrast) +
+        Real.exp (a - b) * (mean - contrast) =
+      Real.exp a *
+        (Real.exp b * (mean + contrast) +
+          Real.exp (-b) * (mean - contrast)) := by
+    rw [hplus, hminus]
+    ring
+  have hden :
+      Real.exp (a + b) + Real.exp (a - b) =
+        Real.exp a * (Real.exp b + Real.exp (-b)) := by
+    rw [hplus, hminus]
+    ring
+  have ha : Real.exp a ≠ 0 := ne_of_gt (Real.exp_pos a)
+  have hb : Real.exp b + Real.exp (-b) ≠ 0 := by positivity
+  unfold twoPoleValue expTanh
+  rw [hnum, hden]
+  field_simp [ha, hb]
+  <;> ring
+
 /-- A versioned record's temporal identity contract. knownAt is record-time;
     validFrom/validUntil are world-time. -/
 structure RecordVersion where
