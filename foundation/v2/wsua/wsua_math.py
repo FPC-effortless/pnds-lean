@@ -146,6 +146,53 @@ def synaptic_precondition(
     )
 
 
+def synaptic_write_by_mix(
+    mix: Scalar,
+    matrix: Matrix,
+    address: Vector,
+    target: Vector,
+    gain: Scalar,
+) -> tuple[tuple[Scalar, ...], ...]:
+    """One continuous additive-to-residual write law on the same matrix.
+
+    mix=0 is the native additive baseline; mix=1 is the predictive-residual
+    endpoint. Intermediate values interpolate the update coefficient.
+    """
+    if not 0 <= mix <= 1:
+        raise ValueError("residual mix must lie in [0, 1]")
+    rows, columns = _check_matrix(matrix)
+    if len(address) != rows or len(target) != columns:
+        raise ValueError("address/target dimensions do not match matrix")
+    prediction = synaptic_read(matrix, address)
+    return tuple(
+        tuple(
+            matrix[i][j]
+            + gain * address[i] * (target[j] - mix * prediction[j])
+            for j in range(columns)
+        )
+        for i in range(rows)
+    )
+
+
+def unified_synaptic_operator_with_mix(
+    mix: Scalar,
+    decay: Vector,
+    erase_direction: Vector,
+    write_address: Vector,
+    matrix: Matrix,
+    erase_gain: Scalar,
+    write_gain: Scalar,
+    target: Vector,
+) -> tuple[tuple[Scalar, ...], ...]:
+    """One unified WSUA synaptic map: decay -> erase -> continuous write."""
+    preconditioned = synaptic_precondition(
+        decay, erase_direction, matrix, erase_gain
+    )
+    return synaptic_write_by_mix(
+        mix, preconditioned, write_address, target, write_gain
+    )
+
+
 def unified_synaptic_operator(
     decay: Vector,
     erase_direction: Vector,
@@ -155,53 +202,10 @@ def unified_synaptic_operator(
     write_gain: Scalar,
     target: Vector,
 ) -> tuple[tuple[Scalar, ...], ...]:
-    """Unified synaptic operator: decay -> erase -> predictive-residual write."""
-    preconditioned = synaptic_precondition(
-        decay, erase_direction, matrix, erase_gain
-    )
-    return residual_write(preconditioned, write_address, target, write_gain)
-
-
-def synaptic_write_by_rule(
-    rule: str,
-    matrix: Matrix,
-    address: Vector,
-    target: Vector,
-    gain: Scalar,
-) -> tuple[tuple[Scalar, ...], ...]:
-    """Select a write law on the same matrix state (baseline or candidate)."""
-    if rule == "additive":
-        rows, columns = _check_matrix(matrix)
-        if len(address) != rows or len(target) != columns:
-            raise ValueError("address/target dimensions do not match matrix")
-        return tuple(
-            tuple(
-                matrix[i][j] + gain * address[i] * target[j]
-                for j in range(columns)
-            )
-            for i in range(rows)
-        )
-    if rule == "predictive_residual":
-        return residual_write(matrix, address, target, gain)
-    raise ValueError("rule must be 'additive' or 'predictive_residual'")
-
-
-def unified_synaptic_operator_with_rule(
-    rule: str,
-    decay: Vector,
-    erase_direction: Vector,
-    write_address: Vector,
-    matrix: Matrix,
-    erase_gain: Scalar,
-    write_gain: Scalar,
-    target: Vector,
-) -> tuple[tuple[Scalar, ...], ...]:
-    """Decay -> erase -> selected write law over the same WSUA matrix."""
-    preconditioned = synaptic_precondition(
-        decay, erase_direction, matrix, erase_gain
-    )
-    return synaptic_write_by_rule(
-        rule, preconditioned, write_address, target, write_gain
+    """Compatibility name for the predictive-residual endpoint (mix=1)."""
+    return unified_synaptic_operator_with_mix(
+        1, decay, erase_direction, write_address, matrix,
+        erase_gain, write_gain, target
     )
 
 
