@@ -1,0 +1,192 @@
+"""Exact and property-style tests for PNDS.WSUAUnified reference kernels."""
+from fractions import Fraction as F
+import random
+import unittest
+
+from foundation.v2.wsua.wsua_math import (
+    RecordVersion,
+    bounded_record_table,
+    decay_then_erase,
+    diagonal_decay,
+    dot,
+    merged_covariance,
+    merged_mean,
+    merged_variance,
+    rank_one_erase,
+    record_visible,
+    residual_write,
+    synaptic_read,
+)
+
+
+class ResidualWriteTests(unittest.TestCase):
+    def test_address_error_is_scaled_exactly(self):
+        matrix = (
+            (F(1, 3), F(1, 5)),
+            (F(2, 7), F(-1, 4)),
+        )
+        address = (F(3, 5), F(4, 5))
+        target = (F(2, 3), F(-3, 7))
+        gain = F(2, 5)
+        before = synaptic_read(matrix, address)
+        after = synaptic_read(residual_write(matrix, address, target, gain), address)
+        norm_sq = dot(address, address)
+        for j in range(len(target)):
+            self.assertEqual(
+                target[j] - after[j],
+                (1 - gain * norm_sq) * (target[j] - before[j]),
+            )
+
+    def test_unit_address_and_unit_gain_exactly_recovers_target(self):
+        matrix = ((F(2, 3), F(1, 5)), (F(-1, 7), F(3, 8)))
+        address = (F(3, 5), F(4, 5))
+        target = (F(7, 9), F(-2, 3))
+        updated = residual_write(matrix, address, target, F(1))
+        self.assertEqual(dot(address, address), 1)
+        self.assertEqual(synaptic_read(updated, address), target)
+
+    def test_orthogonal_query_is_unchanged(self):
+        matrix = ((F(1, 2), F(1, 7)), (F(2, 5), F(3, 8)))
+        address = (F(3, 5), F(4, 5))
+        orthogonal = (F(4, 5), F(-3, 5))
+        target = (F(5, 6), F(-1, 3))
+        self.assertEqual(dot(orthogonal, address), 0)
+        before = synaptic_read(matrix, orthogonal)
+        after = synaptic_read(
+            residual_write(matrix, address, target, F(3, 7)), orthogonal
+        )
+        self.assertEqual(after, before)
+
+    def test_zero_gain_is_identity(self):
+        matrix = ((F(1, 2), F(1, 3)), (F(3, 4), F(2, 5)))
+        address = (F(1), F(0))
+        target = (F(9), F(-4))
+        self.assertEqual(residual_write(matrix, address, target, F(0)), matrix)
+
+    def test_seeded_fractional_error_contract(self):
+        rng = random.Random(70123)
+        for _ in range(80):
+            address = (F(rng.randint(-4, 4), 5), F(rng.randint(-4, 4), 5))
+            norm_sq = dot(address, address)
+            if norm_sq == 0 or norm_sq > 1:
+                continue
+            gain = F(rng.randint(0, 10), 10)
+            if gain * norm_sq > 1:
+                continue
+            matrix = tuple(
+                tuple(F(rng.randint(-8, 8), 7) for _ in range(3))
+                for _ in range(2)
+            )
+            target = tuple(F(rng.randint(-8, 8), 7) for _ in range(3))
+            before = synaptic_read(matrix, address)
+            after = synaptic_read(residual_write(matrix, address, target, gain), address)
+            for old, new, wanted in zip(before, after, target):
+                self.assertLessEqual(abs(wanted - new), abs(wanted - old))
+
+
+class EraseAndDecayTests(unittest.TestCase):
+    def test_rank_one_energy_identity_and_nonexpansion(self):
+        direction = (F(3, 5), F(4, 5))
+        state = (F(7, 3), F(-2, 5))
+        gain = F(2, 3)
+        erased = rank_one_erase(direction, state, gain)
+        projection = dot(direction, state)
+        self.assertEqual(
+            dot(erased, erased),
+            dot(state, state)
+            - gain * (2 - gain * dot(direction, direction)) * projection**2,
+        )
+        self.assertLessEqual(dot(erased, erased), dot(state, state))
+
+    def test_zero_erase_gain_is_identity(self):
+        direction = (F(1), F(0))
+        state = (F(2, 7), F(9, 4))
+        self.assertEqual(rank_one_erase(direction, state, F(0)), state)
+
+    def test_diagonal_decay_energy_bound(self):
+        decay = (F(1, 2), F(3, 4), F(2, 5))
+        state = (F(7, 3), F(-2, 5), F(11, 8))
+        rho = F(3, 4)
+        lhs = dot(diagonal_decay(decay, state), diagonal_decay(decay, state))
+        rhs = rho**2 * dot(state, state)
+        self.assertLessEqual(lhs, rhs)
+
+    def test_decay_then_erase_matches_composition(self):
+        decay = (F(1, 2), F(3, 4))
+        direction = (F(3, 5), F(4, 5))
+        state = (F(7, 3), F(-2, 5))
+        gain = F(1, 2)
+        expected = rank_one_erase(direction, diagonal_decay(decay, state), gain)
+        self.assertEqual(decay_then_erase(decay, direction, state, gain), expected)
+
+
+class MomentMergeTests(unittest.TestCase):
+    def test_merge_preserves_raw_second_moment(self):
+        a, b = F(2, 5), F(3, 5)
+        ml, mr, vl, vr = F(2, 3), F(-4, 7), F(1, 8), F(5, 9)
+        mean = merged_mean(a, b, ml, mr)
+        variance = merged_variance(a, b, ml, mr, vl, vr)
+        self.assertEqual(
+            variance + mean**2,
+            a * (vl + ml**2) + b * (vr + mr**2),
+        )
+
+    def test_merge_preserves_raw_cross_moment(self):
+        a, b = F(1, 4), F(3, 4)
+        kl, kr, vl, vr = F(2, 3), F(-1, 5), F(7, 8), F(3, 7)
+        cl, cr = F(1, 9), F(-2, 11)
+        mean_k = merged_mean(a, b, kl, kr)
+        mean_v = merged_mean(a, b, vl, vr)
+        covariance = merged_covariance(a, b, kl, kr, vl, vr, cl, cr)
+        self.assertEqual(
+            covariance + mean_k * mean_v,
+            a * (cl + kl * vl) + b * (cr + kr * vr),
+        )
+
+    def test_two_pole_proxy(self):
+        mean, contrast = F(7, 9), F(2, 5)
+        self.assertEqual(
+            merged_mean(F(1, 2), F(1, 2), mean - contrast, mean + contrast),
+            mean,
+        )
+        self.assertEqual(
+            merged_variance(
+                F(1, 2), F(1, 2), mean - contrast, mean + contrast, F(0), F(0)
+            ),
+            contrast**2,
+        )
+
+
+class RecordContractTests(unittest.TestCase):
+    def setUp(self):
+        self.record = RecordVersion(
+            source_id=12,
+            version_id=4,
+            valid_from=100,
+            valid_until=200,
+            known_at=130,
+        )
+
+    def test_visible_at_matching_identity_and_times(self):
+        self.assertTrue(record_visible(self.record, 12, 4, 150, 130))
+
+    def test_rejects_wrong_source_or_version(self):
+        self.assertFalse(record_visible(self.record, 11, 4, 150, 150))
+        self.assertFalse(record_visible(self.record, 12, 3, 150, 150))
+
+    def test_rejects_invalid_world_time(self):
+        self.assertFalse(record_visible(self.record, 12, 4, 99, 150))
+        self.assertFalse(record_visible(self.record, 12, 4, 200, 150))
+
+    def test_rejects_not_yet_known_record(self):
+        self.assertFalse(record_visible(self.record, 12, 4, 150, 129))
+
+    def test_fixed_slot_budget(self):
+        table = bounded_record_table((self.record, None), slot_budget=2)
+        self.assertEqual(len(table), 2)
+        with self.assertRaises(ValueError):
+            bounded_record_table((self.record, None, None), slot_budget=2)
+
+
+if __name__ == "__main__":
+    unittest.main()
