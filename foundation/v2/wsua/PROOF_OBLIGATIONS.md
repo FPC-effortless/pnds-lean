@@ -7,7 +7,7 @@ Status vocabulary: **PROVED_LEAN_EXACT_REAL**, **PYTHON_REFERENCE_TESTED**, **SO
 | WSUA-M001 | Key-by-value dot/read algebra | Lean exact identities; Python exact Fraction tests | Match every tensor layout and normalization to pinned source |
 | WSUA-M002 | Predictive-residual write error factor | Exact Lean theorem; exact Python reference tests | Run full candidate against actual original checkpoint; preserve old additive baseline |
 | WSUA-M003 | Orthogonal-query noninterference | Exact Lean theorem; Python Fraction test | Source-level causal test, overlap/interference and trained recall panel |
-| WSUA-M004 | Symmetric rank-one erase energy | Exact Lean identity and conditional bound; Python exact test | Prove matrix/Frobenius and full nonlinear Jacobian claims only if needed |
+| WSUA-M004 | Symmetric rank-one erase energy | Exact Lean identity, conditional vector bound and full-matrix Frobenius bound; Python exact tests | Match the erase direction and fixed-gate assumptions to source; full nonlinear Jacobian remains OPEN |
 | WSUA-M005 | Grouped diagonal decay energy | Exact Lean bound; Python exact test | Match group-to-coordinate map, signs, finite dtype and actual source |
 | WSUA-M006 | Weighted variance/mixed-moment merge | Exact Lean identities; Python exact tests | Implement merge only for legal same-document adjacent compatible records; verify byte/coverage/version invariants |
 | WSUA-M007 | Typed source/version/bitemporal eligibility | Exact Lean predicates; Python tests | Add authenticated IDs and lifecycle/index implementation; test revisions, unknown/future facts and abstention |
