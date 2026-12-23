@@ -426,10 +426,10 @@ theorem equal_two_pole_variance (μ c : ℝ) :
 
 /-- Explicit exponential form of cosh, avoiding any convention about
     normalization in the CMT two-pole derivation. -/
-def expCosh (x : ℝ) : ℝ := (Real.exp x + Real.exp (-x)) / 2
+noncomputable def expCosh (x : ℝ) : ℝ := (Real.exp x + Real.exp (-x)) / 2
 
 /-- Explicit exponential form of tanh. -/
-def expTanh (x : ℝ) : ℝ :=
+noncomputable def expTanh (x : ℝ) : ℝ :=
   (Real.exp x - Real.exp (-x)) / (Real.exp x + Real.exp (-x))
 
 theorem expCosh_pos (x : ℝ) : 0 < expCosh x := by
@@ -440,7 +440,7 @@ theorem expCosh_pos (x : ℝ) : 0 < expCosh x := by
 
 /-- The normalized equal-mass two-pole log-sum-exp used by the CMT
     collapsed-read identity. The mass n is required to be positive. -/
-def twoPoleLogPartition (n a b : ℝ) : ℝ :=
+noncomputable def twoPoleLogPartition (n a b : ℝ) : ℝ :=
   Real.log (
     Real.exp (a + b + Real.log (n / 2)) +
     Real.exp (a - b + Real.log (n / 2)))
@@ -462,7 +462,6 @@ theorem twoPole_partition_factor {n : ℝ} (hn : 0 < n) (a b : ℝ) :
         Real.exp_add _ _
       _ = Real.exp a * Real.exp b * (n / 2) := by
         rw [Real.exp_add, Real.exp_log hn2]
-        ring
   have hminus :
       Real.exp (a - b + Real.log (n / 2)) =
         Real.exp a * Real.exp (-b) * (n / 2) := by
@@ -473,7 +472,6 @@ theorem twoPole_partition_factor {n : ℝ} (hn : 0 < n) (a b : ℝ) :
         Real.exp_add _ _
       _ = Real.exp a * Real.exp (-b) * (n / 2) := by
         rw [Real.exp_add, Real.exp_log hn2]
-        ring
   rw [hplus, hminus]
   unfold expCosh
   ring
@@ -513,7 +511,7 @@ theorem twoPole_log_partition_collapse {n : ℝ}
             _ = n * Real.exp a * expCosh b := by ring
 
 /-- Exact softmax-weighted value of two symmetric poles. -/
-def twoPoleValue (a b mean contrast : ℝ) : ℝ :=
+noncomputable def twoPoleValue (a b mean contrast : ℝ) : ℝ :=
   (Real.exp (a + b) * (mean + contrast) +
     Real.exp (a - b) * (mean - contrast)) /
   (Real.exp (a + b) + Real.exp (a - b))
@@ -545,7 +543,6 @@ theorem twoPole_value_collapse (a b mean contrast : ℝ) :
   unfold twoPoleValue expTanh
   rw [hnum, hden]
   field_simp [ha, hb]
-  <;> ring
 
 /-- A versioned record's temporal identity contract. knownAt is record-time;
     validFrom/validUntil are world-time. -/
