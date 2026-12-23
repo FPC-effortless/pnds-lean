@@ -359,6 +359,30 @@ theorem residualWrite_postErase_additive {keyDim valueDim : Nat}
   simp [residualWrite, rankOneErase, synRead]
   ring
 
+/-- The write rule is an experimental control on the same shared synaptic
+    matrix. It does not create a second memory system or state representation. -/
+inductive SynapticWriteRule where
+  | additive
+  | predictiveResidual
+  deriving DecidableEq, Repr
+
+def synapticWriteByRule {keyDim valueDim : Nat}
+    (rule : SynapticWriteRule)
+    (S : SynMatrix keyDim valueDim) (f : Vec keyDim)
+    (y : Vec valueDim) (η : ℝ) : SynMatrix keyDim valueDim :=
+  match rule with
+  | .additive => fun i j => S i j + η * f i * y j
+  | .predictiveResidual => residualWrite S f y η
+
+/-- Single shared synaptic operator with an explicit write-law control:
+    grouped decay -> symmetric erase -> selected write law. -/
+def unifiedSynapticOperatorWithRule {keyDim valueDim : Nat}
+    (rule : SynapticWriteRule)
+    (d : Fin keyDim → ℝ) (e f : Vec keyDim)
+    (S : SynMatrix keyDim valueDim) (β η : ℝ) (y : Vec valueDim) :
+    SynMatrix keyDim valueDim :=
+  synapticWriteByRule rule (synapticPrecondition d e S β) f y η
+
 /-- One unified synaptic matrix operator: decay, erase, then a single
     predictive-residual write. It is a synaptic-state operator, not the
     complete recurrent/record/workspace model transition. -/
@@ -1308,8 +1332,28 @@ structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDi
     FactorQuery keyDim factorDim → Vec valueDim
   cogUpdate : Vec hidden → Vec hidden → Vec inputDim → Vec valueDim →
     Vec hidden × Vec hidden
-  synapticUpdate : SynMatrix keyDim valueDim →
-    FactorQuery keyDim factorDim → Vec valueDim → SynMatrix keyDim valueDim
+  synapticDecay : Fin keyDim → ℝ
+  synapticDecayRadius : ℝ
+  synapticDecayRadiusNonneg : 0 ≤ synapticDecayRadius
+  synapticDecayNonneg : ∀ i, 0 ≤ synapticDecay i
+  synapticDecayBound : ∀ i, synapticDecay i ≤ synapticDecayRadius
+  synapticEraseDirection : FactorQuery keyDim factorDim →
+    Vec valueDim → Vec keyDim
+  synapticEraseGain : ℝ
+  synapticEraseGainBounds : 0 ≤ synapticEraseGain ∧ synapticEraseGain ≤ 1
+  synapticEraseDirectionBound : ∀ q z,
+    dot (synapticEraseDirection q z) (synapticEraseDirection q z) ≤ 1
+  synapticWriteAddress : FactorQuery keyDim factorDim →
+    Vec valueDim → Vec keyDim
+  synapticWriteTarget : Vec inputDim → FactorQuery keyDim factorDim →
+    Vec valueDim → Vec valueDim
+  synapticWriteGain : ℝ
+  synapticWriteRule : SynapticWriteRule
+  synapticWriteErrorBounds : ∀ q z,
+    0 ≤ 1 - synapticWriteGain *
+      dot (synapticWriteAddress q z) (synapticWriteAddress q z) ∧
+    1 - synapticWriteGain *
+      dot (synapticWriteAddress q z) (synapticWriteAddress q z) ≤ 1
   recordUpdate : (Fin slots → SharedCell keyDim factorDim valueDim) →
     (Fin slots → Bool) → (Fin slots → ℝ) → Vec valueDim →
     (Fin slots → SharedCell keyDim factorDim valueDim) ×
@@ -1380,7 +1424,19 @@ noncomputable def systemStep
   let z := twoHopRead evidence1 evidence2 K.hopMix
   let rowMass := twoHopRecordProbability evidence1 evidence2 K.hopMix
   let (hNext, wNext) := K.cogUpdate M.recurrent M.workspace x z
-  let sNext := K.synapticUpdate M.synaptic q2 z
+  let eraseDirection := K.synapticEraseDirection q2 z
+  let writeAddress := K.synapticWriteAddress q2 z
+  let writeTarget := K.synapticWriteTarget x q2 z
+  have _hSynapticPrecondition :=
+    synapticPrecondition_frobenius_bound K.synapticDecay eraseDirection
+      M.synaptic K.synapticDecayRadius K.synapticEraseGain
+      K.synapticDecayRadiusNonneg K.synapticDecayNonneg
+      K.synapticDecayBound K.synapticEraseGainBounds
+      (K.synapticEraseDirectionBound q2 z)
+  have _hWriteError := K.synapticWriteErrorBounds q2 z
+  let sNext := unifiedSynapticOperatorWithRule K.synapticWriteRule
+    K.synapticDecay eraseDirection writeAddress M.synaptic
+    K.synapticEraseGain K.synapticWriteGain writeTarget
   let recordCommit := K.recordUpdate M.cells M.occupied rowMass z
   have _hRecordCommit := K.recordCommitValid M rowMass z
   let (cellsNext, occupiedNext) := recordCommit
