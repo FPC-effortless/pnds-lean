@@ -1,0 +1,180 @@
+"""Tests for the one shared WSUA evidence measure."""
+import unittest
+from math import exp, isclose, log
+
+from foundation.v2.wsua.joint_operator import (
+    FactorQuery,
+    HistorySignal,
+    QueryScope,
+    RecordVersion,
+    RetentionChoice,
+    ScoreWeights,
+    SharedCell,
+    SourceHandle,
+    cell_eligible,
+    cmt_pole_logit,
+    facpa_score,
+    retention_feasible,
+    shared_posterior_read,
+    source_handle_valid,
+    source_reference_allowed,
+    shared_cell_base_logit,
+)
+
+
+class SharedOperatorTests(unittest.TestCase):
+    def setUp(self):
+        self.query = FactorQuery(
+            content=(1.0, 0.0),
+            entity=(0.0, 1.0),
+            relation=(1.0, 0.0),
+        )
+        self.scope = QueryScope(
+            source_id=7, version_id=3, valid_time=25, as_of=30, exact_only=False
+        )
+        self.weights = ScoreWeights(
+            entity=0.5, relation=0.25, priority=0.1, usage=0.2,
+            novelty=0.3, interference=0.4, retention=0.5
+        )
+        self.cell = SharedCell(
+            key_mean=(0.6, 0.2),
+            key_contrast=(0.1, -0.05),
+            entity_key=(0.3, 0.7),
+            relation_key=(0.8, 0.1),
+            value_mean=(2.0, -1.0),
+            value_contrast=(0.5, 0.25),
+            mass=8.0,
+            lifecycle=RecordVersion(7, 3, 10, 40, 12),
+            handle=SourceHandle(7, 3, 12345, 2, 100, 108, 15, True),
+        )
+        self.history = HistorySignal(0.2, 0.4, 0.8, 0.1, 0.3)
+
+    def test_facpa_factor_product_is_same_joint_logit(self):
+        lhs = exp(facpa_score(self.query, self.cell))
+        rhs = (
+            exp(sum(a * b for a, b in zip(self.query.entity, self.cell.entity_key)))
+            * exp(sum(a * b for a, b in zip(self.query.relation, self.cell.relation_key)))
+        )
+        self.assertTrue(isclose(lhs, rhs, rel_tol=1e-13))
+
+    def test_cmt_pair_partition_collapses_to_log_cosh(self):
+        base = shared_cell_base_logit(
+            self.weights, self.query, self.cell, self.history
+        )
+        contrast = sum(a * b for a, b in zip(
+            self.query.content, self.cell.key_contrast
+        ))
+        direct = log(
+            exp(cmt_pole_logit(
+                self.weights, self.query, self.cell, self.history, True
+            ))
+            + exp(cmt_pole_logit(
+                self.weights, self.query, self.cell, self.history, False
+            ))
+        )
+        collapsed = log(self.cell.mass) + base + log(
+            (exp(contrast) + exp(-contrast)) / 2.0
+        )
+        self.assertTrue(isclose(direct, collapsed, rel_tol=1e-13, abs_tol=1e-13))
+
+    def test_lrc_source_handle_is_bitemporal_and_versioned(self):
+        self.assertTrue(cell_eligible(self.scope, self.cell))
+        wrong_source = SharedCell(
+            **{**self.cell.__dict__,
+               "handle": SourceHandle(8, 3, 12345, 2, 100, 108, 15, True)}
+        )
+        self.assertFalse(cell_eligible(self.scope, wrong_source))
+        future_handle = SharedCell(
+            **{**self.cell.__dict__,
+               "handle": SourceHandle(7, 3, 12345, 2, 100, 108, 31, True)}
+        )
+        self.assertFalse(cell_eligible(self.scope, future_handle))
+        stale_version = SharedCell(
+            **{**self.cell.__dict__,
+               "handle": SourceHandle(7, 2, 12345, 2, 100, 108, 15, True)}
+        )
+        self.assertFalse(cell_eligible(self.scope, stale_version))
+
+    def test_exact_only_requires_a_verified_handle(self):
+        no_handle = SharedCell(
+            **{**self.cell.__dict__, "handle": None}
+        )
+        self.assertTrue(source_reference_allowed(self.scope, no_handle))
+        exact_scope = QueryScope(7, 3, 25, 30, exact_only=True)
+        self.assertFalse(source_reference_allowed(exact_scope, no_handle))
+        self.assertTrue(source_handle_valid(
+            self.cell.handle, self.cell.lifecycle, exact_scope.as_of
+        ))
+
+    def test_set_constraints_share_one_table_budget(self):
+        occupied = (True, True, True, False)
+        protected = (True, False, False, False)
+        valid = RetentionChoice((True, True, False, False))
+        invalid_budget = RetentionChoice((True, True, True, False))
+        invalid_protection = RetentionChoice((False, True, False, False))
+        self.assertTrue(retention_feasible(occupied, protected, valid, 2))
+        self.assertFalse(retention_feasible(occupied, protected, invalid_budget, 2))
+        self.assertFalse(retention_feasible(occupied, protected, invalid_protection, 2))
+
+    def test_one_shared_normalizer_includes_synapse_and_record_poles(self):
+        read, posterior = shared_posterior_read(
+            query=self.query,
+            weights=self.weights,
+            synaptic_score=0.0,
+            synaptic_value=(0.0, 0.0),
+            cells=(self.cell,),
+            histories=(self.history,),
+            occupied=(True,),
+            scope=self.scope,
+            retention=RetentionChoice((True,)),
+        )
+        self.assertEqual(set(posterior), {
+            ("synaptic", None, None),
+            ("record", 0, False),
+            ("record", 0, True),
+        })
+        self.assertTrue(isclose(sum(posterior.values()), 1.0, abs_tol=1e-14))
+        expected = tuple(
+            posterior[("record", 0, False)] * (a - b)
+            + posterior[("record", 0, True)] * (a + b)
+            for a, b in zip(self.cell.value_mean, self.cell.value_contrast)
+        )
+        self.assertTrue(all(isclose(x, y, rel_tol=1e-13) for x, y in zip(read, expected)))
+
+    def test_set_and_lrc_remove_candidates_before_same_partition(self):
+        denied = SharedCell(
+            **{**self.cell.__dict__,
+               "handle": SourceHandle(99, 3, 12345, 2, 100, 108, 15, True)}
+        )
+        read, posterior = shared_posterior_read(
+            query=self.query,
+            weights=self.weights,
+            synaptic_score=0.0,
+            synaptic_value=(1.0, 2.0),
+            cells=(self.cell, denied),
+            histories=(self.history, self.history),
+            occupied=(True, True),
+            scope=self.scope,
+            retention=RetentionChoice((True, True)),
+        )
+        self.assertFalse(any(key[1] == 1 for key in posterior if key[0] == "record"))
+        self.assertAlmostEqual(sum(posterior.values()), 1.0)
+
+    def test_all_rows_can_be_rejected_without_losing_normalization(self):
+        read, posterior = shared_posterior_read(
+            query=self.query,
+            weights=self.weights,
+            synaptic_score=0.0,
+            synaptic_value=(3.0, -2.0),
+            cells=(self.cell,),
+            histories=(self.history,),
+            occupied=(False,),
+            scope=self.scope,
+            retention=RetentionChoice((False,)),
+        )
+        self.assertEqual(read, (3.0, -2.0))
+        self.assertEqual(posterior, {("synaptic", None, None): 1.0})
+
+
+if __name__ == "__main__":
+    unittest.main()
