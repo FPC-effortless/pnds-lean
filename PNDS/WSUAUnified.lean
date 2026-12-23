@@ -979,6 +979,101 @@ theorem jointProbability_normalized {slots keyDim factorDim valueDim : Nat}
           unfold jointPartition
           exact div_self (ne_of_gt (jointPartition_pos e))
 
+/-- Re-evaluate the same shared evidence state under a refined query.
+    Only query-dependent score/value fields change; the source, version,
+    retention, row and lifecycle support remains fixed. -/
+def evidenceAtQuery {slots keyDim factorDim valueDim : Nat}
+    (e : JointEvidence slots keyDim factorDim valueDim)
+    (q : FactorQuery keyDim factorDim)
+    (synapticScore : ℝ) (synapticValue : Vec valueDim) :
+    JointEvidence slots keyDim factorDim valueDim :=
+  { e with query := q, synapticScore := synapticScore,
+    synapticValue := synapticValue }
+
+theorem atomEligible_evidenceAtQuery {slots keyDim factorDim valueDim : Nat}
+    (e : JointEvidence slots keyDim factorDim valueDim)
+    (q : FactorQuery keyDim factorDim)
+    (synapticScore : ℝ) (synapticValue : Vec valueDim)
+    (a : JointAtom slots) :
+    atomEligible (evidenceAtQuery e q synapticScore synapticValue) a =
+      atomEligible e a := by
+  rfl
+
+/-- The two-hop posterior is a convex mixture of two normalized posteriors
+    over the identical finite atom type. Each hop uses the same one shared
+    synaptic/record support and its own refined query score. -/
+noncomputable def twoHopProbability
+    {slots keyDim factorDim valueDim : Nat}
+    (first second : JointEvidence slots keyDim factorDim valueDim)
+    (α : ℝ) (a : JointAtom slots) : ℝ :=
+  (1 - α) * jointProbability first a +
+    α * jointProbability second a
+
+theorem twoHopProbability_nonneg
+    {slots keyDim factorDim valueDim : Nat}
+    (first second : JointEvidence slots keyDim factorDim valueDim)
+    (α : ℝ) (a : JointAtom slots)
+    (hα0 : 0 ≤ α) (hα1 : α ≤ 1) :
+    0 ≤ twoHopProbability first second α a := by
+  unfold twoHopProbability
+  apply add_nonneg
+  · exact mul_nonneg (by linarith) (jointProbability_nonneg first a)
+  · exact mul_nonneg hα0 (jointProbability_nonneg second a)
+
+theorem twoHopProbability_normalized
+    {slots keyDim factorDim valueDim : Nat}
+    (first second : JointEvidence slots keyDim factorDim valueDim)
+    (α : ℝ) (hα0 : 0 ≤ α) (hα1 : α ≤ 1) :
+    ∑ a : JointAtom slots, twoHopProbability first second α a = 1 := by
+  classical
+  unfold twoHopProbability
+  calc
+    (∑ a : JointAtom slots,
+        ((1 - α) * jointProbability first a +
+          α * jointProbability second a)) =
+        (1 - α) * (∑ a : JointAtom slots, jointProbability first a) +
+          α * (∑ a : JointAtom slots, jointProbability second a) := by
+            rw [Finset.sum_add_distrib]
+            rw [← Finset.mul_sum, ← Finset.mul_sum]
+    _ = 1 := by
+          rw [jointProbability_normalized, jointProbability_normalized]
+          ring
+
+/-- Convexly combine the two reads. Both hops are over the same prior state;
+    the gate cannot change the scale by an unconstrained sum. -/
+noncomputable def twoHopRead
+    {slots keyDim factorDim valueDim : Nat}
+    (first second : JointEvidence slots keyDim factorDim valueDim)
+    (α : ℝ) : Vec valueDim :=
+  fun j => (1 - α) * jointRead first j + α * jointRead second j
+
+noncomputable def twoHopRecordProbability
+    {slots keyDim factorDim valueDim : Nat}
+    (first second : JointEvidence slots keyDim factorDim valueDim)
+    (α : ℝ) (i : Fin slots) : ℝ :=
+  ∑ side : Bool,
+    twoHopProbability first second α (Sum.inr (i, side))
+
+theorem twoHop_gate_coefficients_sum (α : ℝ) :
+    (1 - α) + α = 1 := by ring
+
+theorem twoHop_gate_coefficients_nonneg (α : ℝ)
+    (hα0 : 0 ≤ α) (hα1 : α ≤ 1) :
+    0 ≤ 1 - α ∧ 0 ≤ α := by
+  exact ⟨by linarith, hα0⟩
+
+theorem twoHop_record_probability_nonneg
+    {slots keyDim factorDim valueDim : Nat}
+    (first second : JointEvidence slots keyDim factorDim valueDim)
+    (α : ℝ) (i : Fin slots)
+    (hα0 : 0 ≤ α) (hα1 : α ≤ 1) :
+    0 ≤ twoHopRecordProbability first second α i := by
+  classical
+  unfold twoHopRecordProbability
+  apply Finset.sum_nonneg
+  intro side hs
+  exact twoHopProbability_nonneg first second α (Sum.inr (i, side)) hα0 hα1
+
 theorem ineligible_record_has_zero_probability {slots keyDim factorDim valueDim : Nat}
     (e : JointEvidence slots keyDim factorDim valueDim)
     (i : Fin slots) (hi : ¬ (e.occupied i = true ∧
@@ -1009,8 +1104,12 @@ structure SystemState (hidden keyDim factorDim valueDim slots : Nat) where
 structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDim : Nat) where
   makeQuery : Vec hidden → Vec hidden → Vec inputDim →
     FactorQuery keyDim factorDim
+  refineQuery : FactorQuery keyDim factorDim → Vec valueDim →
+    FactorQuery keyDim factorDim
   makeScope : Vec inputDim → QueryScope
   weights : ScoreWeights
+  hopMix : ℝ
+  hopMixBounds : 0 ≤ hopMix ∧ hopMix ≤ 1
   synapticScore : SynMatrix keyDim valueDim →
     FactorQuery keyDim factorDim → ℝ
   synapticValue : SynMatrix keyDim valueDim →
@@ -1040,24 +1139,29 @@ noncomputable def systemStep
     (M : SystemState hidden keyDim factorDim valueDim slots)
     (x : Vec inputDim) :
     SystemState hidden keyDim factorDim valueDim slots × Vec outputDim := by
-  let q := K.makeQuery M.recurrent M.workspace x
+  let q1 := K.makeQuery M.recurrent M.workspace x
   let scope := K.makeScope x
   let retention : RetentionChoice slots := K.selectRetention M
   have _hRetention := K.retentionValid M
-  let evidence : JointEvidence slots keyDim factorDim valueDim :=
-    { query := q
+  have _hHopMix := K.hopMixBounds
+  let evidence1 : JointEvidence slots keyDim factorDim valueDim :=
+    { query := q1
       scope := scope
       weights := K.weights
       cells := M.cells
       history := M.history
       occupied := M.occupied
       retention := retention
-      synapticScore := K.synapticScore M.synaptic q
-      synapticValue := K.synapticValue M.synaptic q }
-  let z := jointRead evidence
-  let rowMass := recordProbability evidence
+      synapticScore := K.synapticScore M.synaptic q1
+      synapticValue := K.synapticValue M.synaptic q1 }
+  let z1 := jointRead evidence1
+  let q2 := K.refineQuery q1 z1
+  let evidence2 := evidenceAtQuery evidence1 q2
+    (K.synapticScore M.synaptic q2) (K.synapticValue M.synaptic q2)
+  let z := twoHopRead evidence1 evidence2 K.hopMix
+  let rowMass := twoHopRecordProbability evidence1 evidence2 K.hopMix
   let (hNext, wNext) := K.cogUpdate M.recurrent M.workspace x z
-  let sNext := K.synapticUpdate M.synaptic q z
+  let sNext := K.synapticUpdate M.synaptic q2 z
   let (cellsNext, occupiedNext) :=
     K.recordUpdate M.cells M.occupied rowMass z
   let historyNext := fun i => K.historyUpdate M.history rowMass z i
