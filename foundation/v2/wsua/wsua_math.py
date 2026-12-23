@@ -166,4 +166,4 @@ def bounded_record_table(
         raise ValueError("slot budget must be nonnegative")
     if len(records) > slot_budget:
         raise ValueError("record table exceeds its declared slot budget")
-    return tuple(records)
+    return tuple(records) + (None,) * (slot_budget - len(records))
