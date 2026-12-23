@@ -157,3 +157,37 @@ The mathematical state interface must ultimately specify:
 - gradients, optimizer updates, serialization and restoration.
 
 These full semantics are not yet formalized as a single `step : State → Input → State × Output` function. Whole-model formalization status is therefore **OPEN**.
+
+
+## 8. One joint evidence operator (not a fusion pipeline)
+
+The joint operator extension is specified in JOINT-OPERATOR.md and the namespace PNDS.WSUAUnified.Joint.
+
+For one query q=(q_c,q_e,q_r), each shared record row has one base score
+
+\[
+a_i=q_c^\top\mu_{k,i}
++\lambda_e q_e^\top e_i+\lambda_r q_r^\top r_i
++\lambda_p P_i+\lambda_u U_i+\lambda_n N_i
+-\lambda_I I_i+\lambda_\rho \rho_i.
+\]
+
+Its CMT poles have logits
+
+\[
+\ell_i^\pm=a_i\pm q_c^\top\delta_{k,i}+\log(m_i/2).
+\]
+
+A row is eligible only if its source/version/time contract passes, its SET retention bit is active within the shared capacity budget, and any attached LRC source handle is permitted and temporally valid. An exact-only request cannot use an anonymous row. The synaptic matrix contributes one additional candidate.
+
+All eligible poles and the synaptic candidate share one partition function
+
+\[
+Z=\sum_{a\in\Omega}\exp(\ell_a),\quad
+\pi_a=\exp(\ell_a)/Z,\quad
+z=\sum_{a\in\Omega}\pi_a v_a.
+\]
+
+The same z and row-marginal probabilities drive the COG recurrent/workspace update, the synaptic update, record commitment and bounded history update. This is one state transition with one evidence posterior; it is not a series of independent FACPA/CMT/SET/LRC readers. The kernel's concrete learned maps remain parameters to be source-refined and qualified.
+
+The Lean layer proves the equal-mass two-pole collapse and defines the shared finite evidence measure, its nonnegative normalized posterior, eligibility filtering and one-step state interface. External LRC lookup, learned SET optimality and the full PyTorch refinement remain open.
