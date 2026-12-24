@@ -424,6 +424,50 @@ theorem synapticWriteByMix_convex_endpoints {keyDim valueDim : Nat}
   simp [synapticWriteByMix, residualWrite, synRead]
   ring
 
+theorem synapticWriteByMix_oldReadCoefficient_bounds
+    {keyDim valueDim : Nat}
+    (mix gain : ℝ) (f : Vec keyDim)
+    (hmix0 : 0 ≤ mix) (hmix1 : mix ≤ 1)
+    (hgain0 : 0 ≤ gain)
+    (hgainNorm : gain * dot f f ≤ 1) :
+    0 ≤ 1 - gain * mix * dot f f ∧
+      1 - gain * mix * dot f f ≤ 1 := by
+  have hnorm : 0 ≤ dot f f := dot_self_nonneg f
+  have hprod : 0 ≤ gain * dot f f := mul_nonneg hgain0 hnorm
+  have hbound : gain * mix * dot f f ≤ 1 := by
+    have hmul := mul_le_mul_of_nonneg_left hmix1 hprod
+    nlinarith
+  constructor <;> nlinarith
+
+theorem synapticWriteByMix_address_read
+    {keyDim valueDim : Nat}
+    (mix : ℝ) (S : SynMatrix keyDim valueDim)
+    (f : Vec keyDim) (y : Vec valueDim) (η : ℝ)
+    (j : Fin valueDim) :
+    synRead (synapticWriteByMix mix S f y η) f j =
+      (1 - η * mix * dot f f) * synRead S f j +
+        η * dot f f * y j := by
+  rw [synRead_synapticWriteByMix]
+  ring
+
+theorem synapticPrecondition_frobenius_nonexpansive
+    {keyDim valueDim : Nat}
+    (d : Fin keyDim → ℝ) (e : Vec keyDim)
+    (S : SynMatrix keyDim valueDim) (ρ β : ℝ)
+    (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    (hd0 : ∀ i, 0 ≤ d i) (hdρ : ∀ i, d i ≤ ρ)
+    (hβ : 0 ≤ β ∧ β ≤ 1) (he : dot e e ≤ 1) :
+    matrixFrobeniusSq (synapticPrecondition d e S β) ≤
+      matrixFrobeniusSq S := by
+  have h := synapticPrecondition_frobenius_bound
+    d e S ρ β hρ0 hd0 hdρ hβ he
+  have hS : 0 ≤ matrixFrobeniusSq S := by
+    unfold matrixFrobeniusSq
+    apply Finset.sum_nonneg
+    intro j hj
+    exact dot_self_nonneg _
+  nlinarith
+
 /-- One unified synaptic matrix operator: decay, erase, then a single
     predictive-residual write. It is a synaptic-state operator, not the
     complete recurrent/record/workspace model transition. -/
@@ -1392,6 +1436,7 @@ structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDi
   synapticDecay : Fin keyDim → ℝ
   synapticDecayRadius : ℝ
   synapticDecayRadiusNonneg : 0 ≤ synapticDecayRadius
+  synapticDecayRadiusBound : synapticDecayRadius ≤ 1
   synapticDecayNonneg : ∀ i, 0 ≤ synapticDecay i
   synapticDecayBound : ∀ i, synapticDecay i ≤ synapticDecayRadius
   synapticEraseDirection : FactorQuery keyDim factorDim →
@@ -1406,6 +1451,11 @@ structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDi
   synapticWriteTarget : Vec inputDim → FactorQuery keyDim factorDim →
     Vec valueDim → Vec valueDim
   synapticWriteGain : ℝ
+  synapticWriteGainNonneg : 0 ≤ synapticWriteGain
+  synapticWriteGainAddressBound :
+    ∀ (q : FactorQuery keyDim factorDim) (z : Vec valueDim),
+      synapticWriteGain *
+        dot (synapticWriteAddress q z) (synapticWriteAddress q z) ≤ 1
   synapticResidualMix : ℝ
   synapticResidualMixBounds :
     0 ≤ synapticResidualMix ∧ synapticResidualMix ≤ 1
@@ -1483,12 +1533,19 @@ noncomputable def systemStep
   let writeAddress := K.synapticWriteAddress q2 z
   let writeTarget := K.synapticWriteTarget x q2 z
   have _hSynapticPrecondition :=
-    synapticPrecondition_frobenius_bound K.synapticDecay eraseDirection
+    synapticPrecondition_frobenius_nonexpansive K.synapticDecay eraseDirection
       M.synaptic K.synapticDecayRadius K.synapticEraseGain
-      K.synapticDecayRadiusNonneg K.synapticDecayNonneg
-      K.synapticDecayBound K.synapticEraseGainBounds
-      (K.synapticEraseDirectionBound q2 z)
+      K.synapticDecayRadiusNonneg K.synapticDecayRadiusBound
+      K.synapticDecayNonneg K.synapticDecayBound
+      K.synapticEraseGainBounds (K.synapticEraseDirectionBound q2 z)
   have _hResidualMix := K.synapticResidualMixBounds
+  have _hWriteGain :=
+    K.synapticWriteGainAddressBound q2 z
+  have _hWriteCoefficient :=
+    synapticWriteByMix_oldReadCoefficient_bounds
+      K.synapticResidualMix K.synapticWriteGain writeAddress
+      K.synapticResidualMixBounds.1 K.synapticResidualMixBounds.2
+      K.synapticWriteGainNonneg _hWriteGain
   let sNext := unifiedSynapticOperatorWithMix K.synapticResidualMix
     K.synapticDecay eraseDirection writeAddress M.synaptic
     K.synapticEraseGain K.synapticWriteGain writeTarget
