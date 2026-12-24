@@ -236,3 +236,10 @@ import PNDS.WSUAUnified
 #print axioms PNDS.WSUAUnified.Joint.unifiedObjective_nonneg
 #print axioms PNDS.WSUAUnified.recordVisible_rejects_future_known_fact
 #print axioms PNDS.WSUAUnified.zero_contrast_pole_identity
+
+#check @PNDS.WSUAUnified.synapticWriteByMix_interference_factorization
+#check @PNDS.WSUAUnified.synapticWriteByMix_orthogonal_query_invariant
+#check @PNDS.WSUAUnified.synapticWriteByMix_fixed_point_scaled_target
+#print axioms PNDS.WSUAUnified.synapticWriteByMix_interference_factorization
+#print axioms PNDS.WSUAUnified.synapticWriteByMix_orthogonal_query_invariant
+#print axioms PNDS.WSUAUnified.synapticWriteByMix_fixed_point_scaled_target
