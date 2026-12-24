@@ -322,6 +322,30 @@ class UnifiedMatrixOperatorTests(unittest.TestCase):
         )
         self.assertEqual(blended, expected_blend)
 
+    def test_continuous_write_mix_addressed_read_decomposition(self):
+        matrix = (
+            (F(1, 3), F(2, 5)),
+            (F(-1, 7), F(4, 9)),
+        )
+        address = (F(3, 5), F(4, 5))
+        target = (F(7, 8), F(-2, 3))
+        gain = F(2, 7)
+        mix = F(3, 5)
+        before = synaptic_read(matrix, address)
+        after = synaptic_read(
+            synaptic_write_by_mix(mix, matrix, address, target, gain),
+            address,
+        )
+        norm_sq = dot(address, address)
+        for old, new, wanted in zip(before, after, target):
+            self.assertEqual(
+                new,
+                (1 - gain * mix * norm_sq) * old
+                + gain * norm_sq * wanted,
+            )
+            self.assertGreaterEqual(1 - gain * mix * norm_sq, 0)
+            self.assertLessEqual(1 - gain * mix * norm_sq, 1)
+
     def test_full_unified_synaptic_operator_uses_one_mix_parameter(self):
         matrix = (
             (F(2, 3), F(1, 5)),
