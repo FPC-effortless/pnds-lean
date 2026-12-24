@@ -40,7 +40,7 @@ theorem affineCompose_apply {n : Nat}
     (outer inner : AffineTransition n) (x : Vec n) :
     affineApply (affineCompose outer inner) x =
       affineApply outer (affineApply inner x) := by
-  simp [affineApply, affineCompose, LinearMap.comp_apply]
+  simp [affineApply, affineCompose, LinearMap.comp_apply, add_assoc]
 
 /-- Frozen affine maps compose associatively. This is necessary for a
     parallel scan, but does not prove that WSUA's state-dependent gates
@@ -1428,7 +1428,7 @@ theorem gibbsPartition_pos {α : Type} [Fintype α] [Nonempty α]
     (score : α → ℝ) : 0 < ∑ b : α, Real.exp (score b) := by
   apply Finset.sum_pos'
   · intro a ha
-    exact Real.exp_pos (score a)
+    exact le_of_lt (Real.exp_pos (score a))
   · obtain ⟨a⟩ := ‹Nonempty α›
     exact ⟨a, Finset.mem_univ _, Real.exp_pos (score a)⟩
 
@@ -1451,7 +1451,7 @@ theorem gibbsProbability_common_shift_invariant
             intro b hb
             rw [Real.exp_add]
       _ = Real.exp offset * (∑ b : α, Real.exp (score b)) := by
-            rw [Finset.sum_mul]
+            rw [← Finset.sum_mul]
             ring
   rw [Real.exp_add, hsum]
   have hoff : Real.exp offset ≠ 0 := ne_of_gt (Real.exp_pos offset)
