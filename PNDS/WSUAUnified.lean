@@ -373,7 +373,10 @@ theorem synapticWriteByMix_as_residualTarget {keyDim valueDim : Nat}
     synapticWriteByMix mix S f y η =
       residualWrite S f (fun j => y j + (1 - mix) * synRead S f j) η := by
   funext i j
-  simp [synapticWriteByMix, residualWrite]
+  change
+    S i j + η * (y j - mix * synRead S f j) * f i =
+      S i j + η *
+        ((y j + (1 - mix) * synRead S f j) - synRead S f j) * f i
   ring
 
 theorem synapticWriteByMix_additive_endpoint {keyDim valueDim : Nat}
