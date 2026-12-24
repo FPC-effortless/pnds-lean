@@ -1213,7 +1213,8 @@ theorem totalRetentionUtility_estimation_error
           intro i hi
           by_cases hk : choice.keep i = true
           · simp [hk]
-            exact (abs_le.mp (herr i)).2
+            have hbound := (abs_le.mp (herr i)).2
+            linarith
           · simp [hk]
             exact hε
     _ = (∑ i : Fin slots, if choice.keep i then estimated i else 0) +
