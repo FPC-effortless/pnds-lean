@@ -2,7 +2,7 @@
   "schema": "pnds.wsua.unified.math.v2",
   "variant_id": "WSUA-UNIFIED-MATH-001",
   "version": "2.0.0",
-  "status": "JOINT_PRODUCT_STATE_TWO_HOP_EXPECTATION_CI_VERIFIED_PARTIAL",
+  "status": "WSUA_JOINT_PRODUCT_STATE_AND_11_WORKSTREAMS_PARTIALLY_ESTABLISHED",
   "authority": {
     "mathematics": "FPC-effortless/pnds-lean",
     "implementation_and_empirical_evidence": "FPC-effortless/woyengi-research-evidence"
@@ -90,7 +90,14 @@
     "synaptic_write_mix_cross_query_interference_factorization",
     "synaptic_write_mix_orthogonal_query_invariance",
     "two_hop_mixture_value_map_read_expectation_identity",
-    "joint_innovation_read_is_posterior_expectation_invariant"
+    "joint_innovation_read_is_posterior_expectation_invariant",
+    "system_step_post_transition_protected_row_invariant",
+    "system_step_post_transition_retention_invariant",
+    "system_step_post_transition_shared_capacity_invariant",
+    "frozen_affine_transition_composition_and_associativity",
+    "adjacent_half_open_coverage_span_length_conservation",
+    "finite_gibbs_common_additive_logit_shift_invariance",
+    "SET_retention_regret_bound_under_uniform_per_row_utility_error"
   ],
   "open_contracts": [
     "full_unified_transition",
@@ -114,7 +121,19 @@
     "FACPA_learned_address_coherence_and_interference_control",
     "structured_affine_composition_rank_growth_and_state_dependent_scan_legality",
     "full_record_lifecycle_and_future_utility_prediction",
-    "posterior_conditioned_two_hop_value_map_source_to_runtime_refinement"
+    "posterior_conditioned_two_hop_value_map_source_to_runtime_refinement",
+    "source_query_position_bound_to_state_cursor_in_system_step",
+    "retained_useful_information_lower_bound_and_future_retrieval_recoverability",
+    "SET_learned_future_use_utility_predictor_and_chronological_calibration",
+    "CMT_query_domain_softmax_read_error_bound_and_safe_merge_threshold",
+    "source_family_relative_posterior_calibration",
+    "full_record_coverage_version_byte_and_restore_lifecycle",
+    "LRC_trusted_source_registry_permission_tokenizer_offset_and_runtime_digest_binding",
+    "whole_system_noninterference_across_synaptic_recurrent_workspace_history_and_write_paths",
+    "trained_source_to_Lean_runtime_refinement",
+    "finite_precision_gradient_Adam_checkpoint_and_chunk_split_parity",
+    "WSUA_structured_scan_rank_growth_and_state_dependent_coefficient_separation",
+    "integrated_unified_WSUA_multiseed_capability_memory_and_resource_evaluation"
   ],
   "non_claims": [
     "no_full_model_Lean_proof",
@@ -125,19 +144,25 @@
     "no_whole_system_causal_noninterference_proof",
     "no_CMT_query_dependent_compression_error_bound",
     "no_shared_posterior_calibration_result",
-    "posterior_conditioned_two_hop_value_map_not_yet_source_refined"
+    "posterior_conditioned_two_hop_value_map_not_yet_source_refined",
+    "no_proof_that_all_system_information_routes_are_causal",
+    "no_runtime_LRC_source_authentication_from_metadata_or_SHA_helper_alone",
+    "no_CMT_query_read_preservation_bound_from_moment_conservation",
+    "no_future_utility_predictor_performance_result",
+    "no_whole_WSUA_parallel_scan_or_compute_multiplier",
+    "no_integrated_trained_unified_WSUA_checkpoint_qualification"
   ],
   "verification": {
     "workflow": "Lean",
-    "run_id": 51473898412,
-    "run_url": "https://github.com/FPC-effortless/pnds-lean/actions/runs/51473898412",
-    "head_commit": "edfa75acefdc9b6edae95d09c66f017b3d4a179e",
+    "run_id": 51481645482,
+    "run_url": "https://github.com/FPC-effortless/pnds-lean/actions/runs/51481645482",
+    "head_commit": "591ef7b6c6d18735a641ab7abe1478a42fe8ce9b",
     "conclusion": "success",
     "checks": {
       "python_foundation_tests": 9,
       "python_variant_math_tests": 12,
       "python_wsua_tests": 30,
-      "python_joint_operator_tests": 17,
+      "python_joint_operator_tests": 20,
       "lean_build": "success",
       "required_olean": "PNDS/WSUAUnified.olean",
       "sorry_scan": "clean",

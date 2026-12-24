@@ -3,8 +3,8 @@
 **Variant:** `WSUA-UNIFIED-MATH-001`  
 **Formal branch:** `wsua-unified-formalization-001`  
 **PR:** [#120 — draft](https://github.com/FPC-effortless/pnds-lean/pull/120)  
-**Register snapshot:** commit `23e7cc984033a006781cfe1ee1c459fb5ae7fad4`  
-**Verification note:** the mathematical additions in this snapshot are awaiting the branch-head Lean CI receipt. Python reference tests passed on the preceding source-equivalent test commit (9 foundation, 12 variant-math, 30 WSUA math and 20 joint-operator tests). Do not label the current Lean additions CI-verified until the run for this exact head succeeds.
+**Register snapshot:** commit `591ef7b6c6d18735a641ab7abe1478a42fe8ce9b`  
+**Verification:** [branch-head CI run 51481645482](https://github.com/FPC-effortless/pnds-lean/actions/runs/51481645482) passed on commit `591ef7b6c6d18735a641ab7abe1478a42fe8ce9b`; 9 foundation, 12 variant-math, 30 WSUA math and 20 joint-operator tests passed; Lean build, no-`sorry` scan and axiom audit succeeded. The theorem statuses below are limited to the stated mathematical scope, not the trained runtime.
 
 ## Status vocabulary
 
@@ -18,7 +18,7 @@
 
 ### 1. Product-state safety and useful-memory retention
 
-**Current status:** LEAN_PENDING_CI for explicit post-step row/capacity theorems; useful-memory lower bound OPEN.
+**Current status:** CI_VERIFIED for explicit post-step row/capacity theorems; useful-memory lower bound OPEN.
 
 Added to `PNDS/WSUAUnified.lean`:
 
@@ -30,7 +30,7 @@ These are conditional on `SystemKernel.jointUpdateValid`. They prove the transit
 
 ### 2. SET future-utility prediction and decision regret
 
-**Current status:** LEAN_PENDING_CI for a conditional regret theorem; predictor quality OPEN.
+**Current status:** CI_VERIFIED for a conditional regret theorem; predictor quality OPEN.
 
 Added:
 
@@ -51,7 +51,7 @@ over a declared query domain, including value reconstruction error and the globa
 
 ### 4. Shared-posterior calibration
 
-**Current status:** LEAN_PENDING_CI for common-shift invariance; source-family calibration OPEN.
+**Current status:** CI_VERIFIED for common-shift invariance; source-family calibration OPEN.
 
 Added `gibbsProbability_common_shift_invariant`: adding the same scalar to every atom logit leaves normalized Gibbs probabilities unchanged. A common intercept cannot correct systematic domination of synaptic evidence over record poles.
 
@@ -67,7 +67,7 @@ The actual hash parser, registry, source permission authority, tokenizer offset 
 
 ### 6. Record lifecycle, coverage and merge conservation
 
-**Current status:** LEAN_PENDING_CI for adjacent-span conservation; full lifecycle OPEN.
+**Current status:** CI_VERIFIED for adjacent-span conservation; full lifecycle OPEN.
 
 Added `CoverageSpan`, `mergeAdjacentCoverage`, `mergeAdjacentCoverage_preserves_length` and endpoint preservation. The operation only merges half-open spans whose endpoints are adjacent.
 
@@ -79,7 +79,7 @@ This does not yet establish mass, coverage, version and byte conservation across
 
 Existing record-level contracts reject facts not yet known as of the query and source spans that extend past the query cursor. Query refinement preserves the nominal row-eligibility support.
 
-The whole system must additionally prove that future or unauthorized information cannot reach output through synaptic writes, recurrent state, workspace, row history, source caches, counterfactual targets, optimizer state, stale carries or document-boundary mistakes. Required controls include future-token, wrong-source, wrong-version, bystander, sham, erase, restore and restart tests. A record mask alone is not a system-wide causal proof.
+The current `SystemKernel.makeScope` still receives only the input and has no theorem binding `QueryScope.queryPosition` to `SystemState.cursor`. Add that state-to-scope invariant before treating the record prefix predicate as enforced by the transition. The whole system must also prove that future or unauthorized information cannot reach output through synaptic writes, recurrent state, workspace, row history, source caches, counterfactual targets, optimizer state, stale carries or document-boundary mistakes. Required controls include future-token, wrong-source, wrong-version, bystander, sham, erase, restore and restart tests. A record mask alone is not a system-wide causal proof.
 
 ### 8. Source-to-Lean/Python refinement
 
@@ -99,7 +99,7 @@ The required bridge is a source-pinned differential harness: real source checkpo
 
 ### 10. Structured affine composition and parallel-scan legality
 
-**Current status:** LEAN_PENDING_CI for frozen affine composition; whole-WSUA scan legality OPEN.
+**Current status:** CI_VERIFIED for frozen affine composition; whole-WSUA scan legality OPEN.
 
 Added `AffineTransition`, `affineCompose`, execution correctness and associativity at the state-map level. This establishes the algebraic scan law for frozen affine maps.
 

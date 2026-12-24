@@ -260,6 +260,22 @@ z_{\mathrm{mix}}=\sum_a\pi_{\mathrm{mix}}(a)v_{\mathrm{mix}}(a).
 The Lean layer proves equal-mass two-pole collapse, per-query shared posterior normalization, fixed-support two-hop convex mixing with a consistent mixed value map, and a parameterized product-state transition. External source-byte authentication, a concrete retention optimizer and the full PyTorch refinement remain open.
 
 
+## 9. Additional transition, lifecycle and execution contracts
+
+The current Lean revision adds explicit post-transition properties:
+
+- protected rows remain unchanged and occupied;
+- rows selected by the SET mask remain unchanged and occupied;
+- the post-state occupied count remains within the same shared slot budget;
+- merging adjacent half-open coverage spans preserves total covered length;
+- frozen affine maps compose associatively as state transformations;
+- adding a common offset to every Gibbs logit leaves its posterior unchanged;
+- if every per-row retention utility estimate is within `ε` of true utility, an estimated-optimal selection has true-utility regret at most `2 × slots × ε`.
+
+These are conditional mathematical contracts. In particular, the SET regret bound assumes a uniform per-row prediction-error bound and an optimizer that maximizes estimated utility; no learned future-use predictor has yet been shown to meet that assumption. The affine law is for frozen coefficients only and does not establish that the state-dependent WSUA recurrence admits a low-rank parallel scan. The coverage theorem is for adjacent span primitives, not the full record lifecycle.
+
+The current `SystemKernel.makeScope` still needs a proof tying the produced `QueryScope.queryPosition` to the prior state's absolute cursor. Whole-system causal noninterference remains open.
+
 ## 9. Machine-checked joint operator status
 
 The current Lean module and theorem audit passed CI run [51473898412](https://github.com/FPC-effortless/pnds-lean/actions/runs/51473898412), commit `edfa75acefdc9b6edae95d09c66f017b3d4a179e`. The required roots compiled, the no-`sorry` scan was clean, and the axiom-audit step completed. Python suites passed 9 foundation, 12 variant-math, 30 WSUA math and 17 joint-operator tests. The audited scope includes the mixed-write fixed-point/interference theorems, the parameterized product-state transition and the two-hop read-expectation identity. Source refinement, whole-system causality and trained-model claims remain open.
