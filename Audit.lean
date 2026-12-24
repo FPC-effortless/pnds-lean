@@ -100,6 +100,10 @@ import PNDS.WSUAUnified
 #check @PNDS.WSUAUnified.synapticWriteByMix_residual_endpoint
 #check @PNDS.WSUAUnified.synRead_synapticWriteByMix
 #check @PNDS.WSUAUnified.synapticWriteByMix_convex_endpoints
+#check @PNDS.WSUAUnified.synapticWriteByMix_oldReadCoefficient_bounds
+#check @PNDS.WSUAUnified.synapticWriteByMix_address_read
+#check @PNDS.WSUAUnified.synapticPrecondition_frobenius_nonexpansive
+#check @PNDS.WSUAUnified.unifiedSynapticOperatorWithMix
 #check @PNDS.WSUAUnified.unifiedSynapticOperatorWithMix
 #check @PNDS.WSUAUnified.decay_then_erase_energy_bound
 #check @PNDS.WSUAUnified.merge_second_moment
@@ -176,6 +180,9 @@ import PNDS.WSUAUnified
 #print axioms PNDS.WSUAUnified.synapticWriteByMix_residual_endpoint
 #print axioms PNDS.WSUAUnified.synRead_synapticWriteByMix
 #print axioms PNDS.WSUAUnified.synapticWriteByMix_convex_endpoints
+#print axioms PNDS.WSUAUnified.synapticWriteByMix_oldReadCoefficient_bounds
+#print axioms PNDS.WSUAUnified.synapticWriteByMix_address_read
+#print axioms PNDS.WSUAUnified.synapticPrecondition_frobenius_nonexpansive
 #print axioms PNDS.WSUAUnified.decay_then_erase_energy_bound
 #print axioms PNDS.WSUAUnified.merge_second_moment
 #print axioms PNDS.WSUAUnified.merge_mixed_moment
