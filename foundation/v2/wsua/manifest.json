@@ -2,7 +2,7 @@
   "schema": "pnds.wsua.unified.math.v2",
   "variant_id": "WSUA-UNIFIED-MATH-001",
   "version": "2.0.0",
-  "status": "WSUA_JOINT_PRODUCT_STATE_AND_11_WORKSTREAMS_PARTIALLY_ESTABLISHED",
+  "status": "WSUA_11_WORKSTREAMS_PARTIALLY_ESTABLISHED_CI_VERIFIED",
   "authority": {
     "mathematics": "FPC-effortless/pnds-lean",
     "implementation_and_empirical_evidence": "FPC-effortless/woyengi-research-evidence"
@@ -166,7 +166,7 @@
       "lean_build": "success",
       "required_olean": "PNDS/WSUAUnified.olean",
       "sorry_scan": "clean",
-      "axiom_audit": "completed; audited theorem dependencies include only Lean standard foundational axioms"
+      "axiom_audit": "completed; theorems depend only on Lean standard foundational axioms"
     }
   }
 }
