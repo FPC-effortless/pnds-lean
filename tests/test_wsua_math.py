@@ -346,6 +346,58 @@ class UnifiedMatrixOperatorTests(unittest.TestCase):
             self.assertGreaterEqual(1 - gain * mix * norm_sq, 0)
             self.assertLessEqual(1 - gain * mix * norm_sq, 1)
 
+    def test_intermediate_mix_fixed_point_is_scaled_target(self):
+        address = (F(3, 5), F(4, 5))
+        mix = F(3, 5)
+        gain = F(2, 7)
+        target = (F(7, 8), F(-2, 3))
+        fixed_read = tuple(value / mix for value in target)
+        matrix = tuple(
+            tuple(address[i] * fixed_read[j] for j in range(2))
+            for i in range(2)
+        )
+
+        self.assertEqual(synaptic_read(matrix, address), fixed_read)
+        updated = synaptic_write_by_mix(mix, matrix, address, target, gain)
+        self.assertEqual(synaptic_read(updated, address), fixed_read)
+        self.assertEqual(
+            tuple(mix * value for value in synaptic_read(updated, address)),
+            target,
+        )
+
+    def test_mixed_write_interference_scales_with_address_overlap(self):
+        matrix = (
+            (F(1, 3), F(2, 5)),
+            (F(-1, 7), F(4, 9)),
+        )
+        write_address = (F(3, 5), F(4, 5))
+        query = (F(1), F(0))
+        orthogonal_query = (F(4, 5), F(-3, 5))
+        target = (F(7, 8), F(-2, 3))
+        gain = F(2, 7)
+        mix = F(3, 5)
+
+        before_query = synaptic_read(matrix, query)
+        before_write = synaptic_read(matrix, write_address)
+        updated = synaptic_write_by_mix(
+            mix, matrix, write_address, target, gain
+        )
+        after_query = synaptic_read(updated, query)
+        overlap = dot(query, write_address)
+        for old, new, wanted, previous in zip(
+            before_query, after_query, target, before_write
+        ):
+            self.assertEqual(
+                new - old,
+                gain * overlap * (wanted - mix * previous),
+            )
+
+        self.assertEqual(dot(orthogonal_query, write_address), 0)
+        self.assertEqual(
+            synaptic_read(updated, orthogonal_query),
+            synaptic_read(matrix, orthogonal_query),
+        )
+
     def test_full_unified_synaptic_operator_uses_one_mix_parameter(self):
         matrix = (
             (F(2, 3), F(1, 5)),
