@@ -223,3 +223,16 @@ import PNDS.WSUAUnified
 #check @PNDS.WSUAUnified.Joint.JointInnovation.readIsPosteriorExpectation
 #print axioms PNDS.WSUAUnified.Joint.twoHopProbability_mul_twoHopValue
 #print axioms PNDS.WSUAUnified.Joint.twoHopRead_is_posterior_expectation
+#check @PNDS.WSUAUnified.affineCompose_apply
+#check @PNDS.WSUAUnified.affineCompose_assoc_apply
+#check @PNDS.WSUAUnified.mergeAdjacentCoverage_preserves_length
+#check @PNDS.WSUAUnified.gibbsProbability_common_shift_invariant
+#check @PNDS.WSUAUnified.Joint.systemStep_preserves_protected
+#check @PNDS.WSUAUnified.Joint.systemStep_preserves_retained
+#check @PNDS.WSUAUnified.Joint.systemStep_respects_capacity
+#print axioms PNDS.WSUAUnified.affineCompose_assoc_apply
+#print axioms PNDS.WSUAUnified.mergeAdjacentCoverage_preserves_length
+#print axioms PNDS.WSUAUnified.gibbsProbability_common_shift_invariant
+#print axioms PNDS.WSUAUnified.Joint.systemStep_preserves_protected
+#print axioms PNDS.WSUAUnified.Joint.systemStep_preserves_retained
+#print axioms PNDS.WSUAUnified.Joint.systemStep_respects_capacity

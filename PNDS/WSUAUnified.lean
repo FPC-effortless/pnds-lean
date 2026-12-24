@@ -21,6 +21,36 @@ namespace PNDS.WSUAUnified
 abbrev Vec (n : Nat) := Fin n → ℝ
 abbrev SynMatrix (keyDim valueDim : Nat) := Fin keyDim → Fin valueDim → ℝ
 
+/-- A frozen affine state transition x ↦ A x + b. State-dependent
+    coefficient generation is deliberately outside this definition. -/
+structure AffineTransition (n : Nat) where
+  linear : (Vec n) →ₗ[ℝ] Vec n
+  offset : Vec n
+
+def affineApply {n : Nat} (T : AffineTransition n) (x : Vec n) : Vec n :=
+  T.linear x + T.offset
+
+/-- Sequential composition: outer after inner. -/
+def affineCompose {n : Nat} (outer inner : AffineTransition n) :
+    AffineTransition n :=
+  { linear := outer.linear.comp inner.linear
+    offset := outer.linear inner.offset + outer.offset }
+
+theorem affineCompose_apply {n : Nat}
+    (outer inner : AffineTransition n) (x : Vec n) :
+    affineApply (affineCompose outer inner) x =
+      affineApply outer (affineApply inner x) := by
+  simp [affineApply, affineCompose, LinearMap.comp_apply]
+
+/-- Frozen affine maps compose associatively. This is necessary for a
+    parallel scan, but does not prove that WSUA's state-dependent gates
+    can be frozen or that low-rank factors remain bounded under composition. -/
+theorem affineCompose_assoc_apply {n : Nat}
+    (a b c : AffineTransition n) (x : Vec n) :
+    affineApply (affineCompose a (affineCompose b c)) x =
+      affineApply (affineCompose (affineCompose a b) c) x := by
+  simp [affineApply, affineCompose, LinearMap.comp_apply, map_add, add_assoc]
+
 def vadd {n : Nat} (x y : Vec n) : Vec n := fun i => x i + y i
 def vsub {n : Nat} (x y : Vec n) : Vec n := fun i => x i - y i
 def vsmul {n : Nat} (a : ℝ) (x : Vec n) : Vec n := fun i => a * x i
@@ -758,6 +788,35 @@ theorem recordVisible_rejects_future_known_fact (r : RecordVersion)
     ¬ recordVisible r source version validTime asOf := by
   intro h
   exact (not_le_of_gt hfuture) h.2.2.2.2
+/-- A half-open interval of source positions represented by one record. -/
+structure CoverageSpan where
+  start : Nat
+  stop : Nat
+  deriving DecidableEq, Repr
+
+def coverageLength (s : CoverageSpan) : Nat := s.stop - s.start
+
+/-- Only adjacent half-open source spans may be coalesced by this operation. -/
+def mergeAdjacentCoverage (left right : CoverageSpan)
+    (hadj : left.stop = right.start) : CoverageSpan :=
+  { start := left.start, stop := right.stop }
+
+theorem mergeAdjacentCoverage_preserves_length
+    (left right : CoverageSpan)
+    (hl : left.start ≤ left.stop)
+    (hr : right.start ≤ right.stop)
+    (hadj : left.stop = right.start) :
+    coverageLength (mergeAdjacentCoverage left right hadj) =
+      coverageLength left + coverageLength right := by
+  simp [coverageLength, mergeAdjacentCoverage]
+  omega
+
+theorem mergeAdjacentCoverage_preserves_endpoints
+    (left right : CoverageSpan) (hadj : left.stop = right.start) :
+    (mergeAdjacentCoverage left right hadj).start = left.start ∧
+      (mergeAdjacentCoverage left right hadj).stop = right.stop := by
+  simp [mergeAdjacentCoverage]
+
 
 /-- The unified state is one product state, not separate COG/FACPA/CMT/SET
     memory banks. Dimensions and slot budget are explicit type parameters. -/
@@ -1313,6 +1372,47 @@ theorem jointProbability_normalized {slots keyDim factorDim valueDim : Nat}
   rw [← Finset.sum_mul]
   change jointPartition e * (jointPartition e)⁻¹ = 1
   exact mul_inv_cancel₀ (ne_of_gt (jointPartition_pos e))
+/-- Finite Gibbs probability for an arbitrary score family. -/
+noncomputable def gibbsProbability {α : Type} [Fintype α] [Nonempty α]
+    (score : α → ℝ) (a : α) : ℝ :=
+  Real.exp (score a) / ∑ b : α, Real.exp (score b)
+
+theorem gibbsPartition_pos {α : Type} [Fintype α] [Nonempty α]
+    (score : α → ℝ) : 0 < ∑ b : α, Real.exp (score b) := by
+  apply Finset.sum_pos'
+  · intro a ha
+    exact Real.exp_pos (score a)
+  · obtain ⟨a⟩ := ‹Nonempty α›
+    exact ⟨a, Finset.mem_univ _, Real.exp_pos (score a)⟩
+
+/-- Adding the same scalar to every logit leaves normalized probabilities
+    unchanged. Calibration therefore requires relative source-family offsets,
+    temperatures or learned score terms—not a global intercept. -/
+theorem gibbsProbability_common_shift_invariant
+    {α : Type} [Fintype α] [Nonempty α]
+    (score : α → ℝ) (offset : ℝ) (a : α) :
+    gibbsProbability (fun b => score b + offset) a =
+      gibbsProbability score a := by
+  unfold gibbsProbability
+  have hsum :
+      (∑ b : α, Real.exp (score b + offset)) =
+        Real.exp offset * (∑ b : α, Real.exp (score b)) := by
+    calc
+      (∑ b : α, Real.exp (score b + offset)) =
+          ∑ b : α, Real.exp (score b) * Real.exp offset := by
+            apply Finset.sum_congr rfl
+            intro b hb
+            rw [Real.exp_add]
+      _ = Real.exp offset * (∑ b : α, Real.exp (score b)) := by
+            rw [Finset.sum_mul]
+            ring
+  rw [Real.exp_add, hsum]
+  have hoff : Real.exp offset ≠ 0 := ne_of_gt (Real.exp_pos offset)
+  have hbase : (∑ b : α, Real.exp (score b)) ≠ 0 :=
+    ne_of_gt (gibbsPartition_pos score)
+  field_simp [hoff, hbase]
+  ring
+
 
 /-- Re-evaluate the same shared evidence state under a refined query.
     Only query-dependent score/value fields change; the source, version,
@@ -1671,26 +1771,21 @@ structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDi
         proposal.cells i = M.cells i ∧ proposal.occupied i = true) ∧
       (Finset.univ.filter (fun i => proposal.occupied i = true)).card ≤
         retentionBudget
+/-- Evidence and refined query consumed by exactly one product-state step. -/
+structure SystemStepEvidence (slots keyDim factorDim valueDim : Nat) where
+  refinedQuery : FactorQuery keyDim factorDim
+  innovation : JointInnovation slots keyDim factorDim valueDim
 
-/-- One mathematical WSUA transition. All subsystems observe the same prior
-    state, the same two-hop shared evidence posterior and the same read.
-    A single coupled update proposes recurrent state, workspace, records,
-    history and output. The one synaptic matrix is updated by the explicit
-    decay/erase/continuous-write operator. -/
-noncomputable def systemStep
+noncomputable def systemStepEvidence
     {hidden inputDim keyDim factorDim valueDim slots outputDim : Nat}
     (K : SystemKernel hidden inputDim keyDim factorDim valueDim slots outputDim)
     (M : SystemState hidden keyDim factorDim valueDim slots)
-    (x : Vec inputDim) :
-    SystemState hidden keyDim factorDim valueDim slots × Vec outputDim := by
+    (x : Vec inputDim) : SystemStepEvidence slots keyDim factorDim valueDim := by
   let q1 := K.makeQuery M.recurrent M.workspace x
   let scope := K.makeScope x
   let retention : RetentionChoice slots := K.selectRetention M q1
   have _hRetention := K.retentionValid M q1
   have _hRetentionOptimal := K.retentionOptimal M q1
-  have _hHopMix := K.hopMixBounds
-  have _hRefinementGain := K.refinementGainBounds
-  have _hBudgetBound := K.retentionBudgetBound
   let evidence1 : JointEvidence slots keyDim factorDim valueDim :=
     { query := q1
       scope := scope
@@ -1706,12 +1801,34 @@ noncomputable def systemStep
   let evidence2 : JointEvidence slots keyDim factorDim valueDim :=
     evidenceAtQuery evidence1 q2
       (K.synapticScore M.synaptic q2) (K.synapticValue M.synaptic q2)
-  let innovation : JointInnovation slots keyDim factorDim valueDim :=
-    jointInnovationFromHops evidence1 evidence2
-      K.hopMix K.hopMixBounds
-  have _hJointUpdateValid := K.jointUpdateValid M x innovation
-  let proposal : JointStateProposal hidden keyDim factorDim valueDim slots outputDim :=
-    K.jointUpdate M x innovation
+  exact { refinedQuery := q2
+          innovation := jointInnovationFromHops evidence1 evidence2
+            K.hopMix K.hopMixBounds }
+
+noncomputable def systemStepProposal
+    {hidden inputDim keyDim factorDim valueDim slots outputDim : Nat}
+    (K : SystemKernel hidden inputDim keyDim factorDim valueDim slots outputDim)
+    (M : SystemState hidden keyDim factorDim valueDim slots)
+    (x : Vec inputDim) :
+    JointStateProposal hidden keyDim factorDim valueDim slots outputDim :=
+  K.jointUpdate M x (systemStepEvidence K M x).innovation
+
+
+/-- One mathematical WSUA transition. All subsystems observe the same prior
+    state, the same two-hop shared evidence posterior and the same read.
+    A single coupled update proposes recurrent state, workspace, records,
+    history and output. The one synaptic matrix is updated by the explicit
+    decay/erase/continuous-write operator. -/
+noncomputable def systemStep
+    {hidden inputDim keyDim factorDim valueDim slots outputDim : Nat}
+    (K : SystemKernel hidden inputDim keyDim factorDim valueDim slots outputDim)
+    (M : SystemState hidden keyDim factorDim valueDim slots)
+    (x : Vec inputDim) :
+    SystemState hidden keyDim factorDim valueDim slots × Vec outputDim := by
+  let stepEvidence := systemStepEvidence K M x
+  let q2 := stepEvidence.refinedQuery
+  let innovation := stepEvidence.innovation
+  let proposal := systemStepProposal K M x
   let eraseDirection := K.synapticEraseDirection q2 innovation.read
   let writeAddress := K.synapticWriteAddress q2 innovation.read
   let writeTarget := K.synapticWriteTarget x q2 innovation.read
@@ -1744,6 +1861,42 @@ noncomputable def systemStep
       cursor := M.cursor + 1 }
   exact (next, proposal.output)
 
+/-- Every protected record survives the actual one-step transition. -/
+theorem systemStep_preserves_protected
+    {hidden inputDim keyDim factorDim valueDim slots outputDim : Nat}
+    (K : SystemKernel hidden inputDim keyDim factorDim valueDim slots outputDim)
+    (M : SystemState hidden keyDim factorDim valueDim slots)
+    (x : Vec inputDim) (i : Fin slots)
+    (hp : M.isProtected i = true) :
+    (systemStep K M x).1.cells i = M.cells i ∧
+      (systemStep K M x).1.occupied i = true := by
+  have h := (K.jointUpdateValid M x (systemStepEvidence K M x).innovation).1 i hp
+  simpa [systemStep, systemStepProposal] using h
+
+/-- Every row selected by SET's retention mask survives unchanged and
+    occupied after the actual product-state transition. -/
+theorem systemStep_preserves_retained
+    {hidden inputDim keyDim factorDim valueDim slots outputDim : Nat}
+    (K : SystemKernel hidden inputDim keyDim factorDim valueDim slots outputDim)
+    (M : SystemState hidden keyDim factorDim valueDim slots)
+    (x : Vec inputDim) (i : Fin slots)
+    (hk : (systemStepEvidence K M x).innovation.evidence.retention.keep i = true) :
+    (systemStep K M x).1.cells i = M.cells i ∧
+      (systemStep K M x).1.occupied i = true := by
+  have h := (K.jointUpdateValid M x (systemStepEvidence K M x).innovation).2.1 i hk
+  simpa [systemStep, systemStepProposal] using h
+
+/-- The actual transition respects the same global occupied-slot budget
+    used by SET; it cannot allocate a second hidden record table. -/
+theorem systemStep_respects_capacity
+    {hidden inputDim keyDim factorDim valueDim slots outputDim : Nat}
+    (K : SystemKernel hidden inputDim keyDim factorDim valueDim slots outputDim)
+    (M : SystemState hidden keyDim factorDim valueDim slots)
+    (x : Vec inputDim) :
+    (Finset.univ.filter (fun i => (systemStep K M x).1.occupied i = true)).card ≤
+      K.retentionBudget := by
+  have h := (K.jointUpdateValid M x (systemStepEvidence K M x).innovation).2.2
+  simpa [systemStep, systemStepProposal] using h
 theorem systemStep_advances_one_event
     {hidden inputDim keyDim factorDim valueDim slots outputDim : Nat}
     (K : SystemKernel hidden inputDim keyDim factorDim valueDim slots outputDim)

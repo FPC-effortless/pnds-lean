@@ -9,7 +9,8 @@ posterior-conditioned atom-value map preserving the expectation identity.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import cosh, exp, isclose, log, tanh
+import hashlib
+from math import cosh, exp, isclose, isfinite, log, tanh
 from typing import Sequence
 
 
@@ -379,6 +380,42 @@ def two_hop_mixture_value_map(
             )
     return posterior, values
 
+
+def verify_source_payload_digest(payload: bytes, expected_sha256: str) -> bool:
+    """Verify retrieved source bytes against a declared SHA-256 digest.
+
+    This verifies content integrity only. Source authorization, version
+    registration, tokenizer mapping and provenance remain separate checks.
+    """
+    if len(expected_sha256) != 64 or any(
+        ch not in "0123456789abcdefABCDEF" for ch in expected_sha256
+    ):
+        raise ValueError("expected_sha256 must be a 64-character hexadecimal digest")
+    return hashlib.sha256(payload).hexdigest() == expected_sha256.lower()
+
+
+def scalar_softmax_read(
+    keys: Sequence[float],
+    values: Sequence[float],
+    masses: Sequence[float],
+    query: float,
+) -> float:
+    """Scalar mass-weighted softmax read used for CMT compression diagnostics.
+
+    This deliberately exposes query-dependent retrieval differences that
+    first/second-moment equality alone cannot rule out.
+    """
+    if not (len(keys) == len(values) == len(masses)) or not keys:
+        raise ValueError("keys, values and masses must be nonempty and aligned")
+    if any(mass <= 0.0 for mass in masses):
+        raise ValueError("all candidate masses must be positive")
+    if any(not isfinite(v) for v in (*keys, *values, *masses, query)):
+        raise ValueError("softmax diagnostic inputs must be finite")
+    logits = [query * key + log(mass) for key, mass in zip(keys, masses)]
+    pivot = max(logits)
+    weights = [exp(score - pivot) for score in logits]
+    denominator = sum(weights)
+    return sum(w * v for w, v in zip(weights, values)) / denominator
 
 def shared_posterior_read(
     query: FactorQuery,

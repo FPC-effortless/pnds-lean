@@ -24,6 +24,8 @@ from foundation.v2.wsua.joint_operator import (
     shared_posterior_read,
     two_hop_shared_read,
     two_hop_mixture_value_map,
+    scalar_softmax_read,
+    verify_source_payload_digest,
     unified_objective,
     source_handle_valid,
     source_reference_allowed,
@@ -361,6 +363,60 @@ class SharedOperatorTests(unittest.TestCase):
                 first_read, first_posterior, 1.1
             )
 
+
+    def test_equal_first_two_moments_do_not_imply_equal_query_reads(self):
+        # Distribution A: {-1, 0, +1}, each with mass 1/3.
+        keys_a = (-1.0, 0.0, 1.0)
+        mass_a = (1 / 3, 1 / 3, 1 / 3)
+        # Distribution B: {-2, 0, +2}, masses {1/12, 5/6, 1/12}.
+        keys_b = (-2.0, 0.0, 2.0)
+        mass_b = (1 / 12, 5 / 6, 1 / 12)
+        mean_a = sum(k * w for k, w in zip(keys_a, mass_a))
+        mean_b = sum(k * w for k, w in zip(keys_b, mass_b))
+        second_a = sum(k * k * w for k, w in zip(keys_a, mass_a))
+        second_b = sum(k * k * w for k, w in zip(keys_b, mass_b))
+        self.assertEqual(mean_a, mean_b)
+        self.assertEqual(second_a, second_b)
+        read_a = scalar_softmax_read(keys_a, keys_a, mass_a, query=1.0)
+        read_b = scalar_softmax_read(keys_b, keys_b, mass_b, query=1.0)
+        self.assertGreater(abs(read_a - read_b), 0.05)
+
+    def test_source_payload_sha256_verification_detects_mutation(self):
+        payload = b"source version 4: verified interval bytes"
+        digest = __import__("hashlib").sha256(payload).hexdigest()
+        self.assertTrue(verify_source_payload_digest(payload, digest))
+        self.assertFalse(verify_source_payload_digest(payload + b"!", digest))
+        with self.assertRaises(ValueError):
+            verify_source_payload_digest(payload, "not-a-digest")
+
+    def test_set_estimated_utility_regret_is_bounded_by_two_budget_eps(self):
+        occupied = (True, True, True, True, True)
+        protected = (True, False, False, False, False)
+        budget = 3
+        epsilon = 0.075
+        cases = (
+            ((1.0, 0.9, 0.6, 0.3, 0.1), (0.95, 0.95, 0.55, 0.35, 0.15)),
+            ((1.0, -0.2, 0.7, 0.6, 0.05), (0.95, -0.15, 0.75, 0.55, 0.0)),
+            ((0.8, 0.7, 0.6, 0.5, 0.4), (0.75, 0.75, 0.55, 0.55, 0.35)),
+        )
+        for true_scores, estimated_scores in cases:
+            self.assertTrue(all(
+                abs(a - b) <= epsilon
+                for a, b in zip(true_scores, estimated_scores)
+            ))
+            chosen = optimal_retention_choice(
+                occupied, protected, estimated_scores, budget
+            )
+            actual_optimum = optimal_retention_choice(
+                occupied, protected, true_scores, budget
+            )
+            chosen_utility = total_retention_utility(true_scores, chosen.keep)
+            optimal_utility = total_retention_utility(
+                true_scores, actual_optimum.keep
+            )
+            self.assertLessEqual(
+                optimal_utility - chosen_utility, 2 * budget * epsilon + 1e-12
+            )
 
     def test_one_training_objective_combines_all_memory_supervision(self):
         terms = UnifiedLossTerms(
