@@ -1092,6 +1092,25 @@ theorem sourceRead_strict_prefix {keyDim valueDim : Nat}
   rcases h with ⟨hhandle, _, _, _, _⟩
   rcases hhandle with ⟨_, _, _, _, hprefix, _, _⟩
   exact hprefix
+/-- When an eligible shared row carries an external read, its source span
+    is strictly prior to the scope cursor. This lifts the witness-level
+    prefix property to the actual shared-cell eligibility predicate. -/
+theorem cellEligible_sourceRead_strict_prefix
+    {keyDim factorDim valueDim : Nat}
+    (scope : QueryScope) (cell : SharedCell keyDim factorDim valueDim)
+    (read : SourceReadWitness keyDim valueDim)
+    (hcell : cellEligible scope cell)
+    (hread : cell.sourceRead = some read) :
+    read.handle.tokenEnd ≤ scope.queryPosition := by
+  rcases hcell with ⟨_, _, hallowed⟩
+  cases hh : cell.handle with
+  | none =>
+      simp [sourceReferenceAllowed, hh, hread] at hallowed
+  | some handle =>
+      simp [sourceReferenceAllowed, hh, hread] at hallowed
+      rcases hallowed with ⟨_, _, hvisible⟩
+      exact sourceRead_strict_prefix scope cell.lifecycle read hvisible
+
 
 /-- A present external payload replaces the base centroid inside the same
     shared row; it is not returned on a separate output path. -/
@@ -1749,7 +1768,10 @@ structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDi
   refinementProjection : Fin valueDim → Fin keyDim → ℝ
   refinementGain : ℝ
   refinementGainBounds : 0 ≤ refinementGain ∧ refinementGain ≤ 1
-  makeScope : Vec inputDim → QueryScope
+  makeScope : SystemState hidden keyDim factorDim valueDim slots →
+    Vec inputDim → QueryScope
+  makeScopeCursor : ∀ (M : SystemState hidden keyDim factorDim valueDim slots)
+    (x : Vec inputDim), (makeScope M x).queryPosition = M.cursor
   weights : ScoreWeights
   hopMix : ℝ
   hopMixBounds : 0 ≤ hopMix ∧ hopMix ≤ 1
@@ -1830,7 +1852,7 @@ noncomputable def systemStepEvidence
     (M : SystemState hidden keyDim factorDim valueDim slots)
     (x : Vec inputDim) : SystemStepEvidence slots keyDim factorDim valueDim := by
   let q1 := K.makeQuery M.recurrent M.workspace x
-  let scope := K.makeScope x
+  let scope := K.makeScope M x
   let retention : RetentionChoice slots := K.selectRetention M q1
   have _hRetention := K.retentionValid M q1
   have _hRetentionOptimal := K.retentionOptimal M q1
@@ -1849,6 +1871,17 @@ noncomputable def systemStepEvidence
   let evidence2 : JointEvidence slots keyDim factorDim valueDim :=
     evidenceAtQuery evidence1 q2
       (K.synapticScore M.synaptic q2) (K.synapticValue M.synaptic q2)
+/-- The second-hop evidence used by the state transition is bound to the
+    absolute cursor of the prior state; its source-prefix checks cannot use
+    an independently chosen future or stale query position. -/
+theorem systemStepEvidence_queryPosition_eq_cursor
+    {hidden inputDim keyDim factorDim valueDim slots outputDim : Nat}
+    (K : SystemKernel hidden inputDim keyDim factorDim valueDim slots outputDim)
+    (M : SystemState hidden keyDim factorDim valueDim slots)
+    (x : Vec inputDim) :
+    (systemStepEvidence K M x).innovation.evidence.scope.queryPosition =
+      M.cursor := by
+  simp [systemStepEvidence, K.makeScopeCursor]
   exact { refinedQuery := q2
           innovation := jointInnovationFromHops evidence1 evidence2
             K.hopMix K.hopMixBounds }

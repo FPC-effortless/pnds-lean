@@ -240,3 +240,7 @@ import PNDS.WSUAUnified
 #check @PNDS.WSUAUnified.Joint.retention_estimate_regret_bound
 #print axioms PNDS.WSUAUnified.Joint.totalRetentionUtility_estimation_error
 #print axioms PNDS.WSUAUnified.Joint.retention_estimate_regret_bound
+#check @PNDS.WSUAUnified.Joint.cellEligible_sourceRead_strict_prefix
+#check @PNDS.WSUAUnified.Joint.systemStepEvidence_queryPosition_eq_cursor
+#print axioms PNDS.WSUAUnified.Joint.cellEligible_sourceRead_strict_prefix
+#print axioms PNDS.WSUAUnified.Joint.systemStepEvidence_queryPosition_eq_cursor
