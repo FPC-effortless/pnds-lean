@@ -1196,6 +1196,53 @@ theorem retention_preserves_protected {slots : Nat}
     (i : Fin slots) (hp : isProtected i = true) :
     choice.keep i = true :=
   h.1 i hp
+/-- If every row's estimated future utility is within ε of its true utility,
+    the utility error of any one selected table is at most slots × ε. -/
+theorem totalRetentionUtility_estimation_error
+    {slots : Nat}
+    (actual estimated : Fin slots → ℝ) (choice : RetentionChoice slots)
+    (ε : ℝ) (hε : 0 ≤ ε)
+    (herr : ∀ i, |actual i - estimated i| ≤ ε) :
+    totalRetentionUtility actual choice ≤
+      totalRetentionUtility estimated choice + (slots : ℝ) * ε := by
+  unfold totalRetentionUtility
+  calc
+    (∑ i : Fin slots, if choice.keep i then actual i else 0) ≤
+        ∑ i : Fin slots, ((if choice.keep i then estimated i else 0) + ε) := by
+          apply Finset.sum_le_sum
+          intro i hi
+          by_cases hk : choice.keep i = true
+          · simp [hk]
+            exact (abs_le.mp (herr i)).2
+          · simp [hk]
+            exact hε
+    _ = (∑ i : Fin slots, if choice.keep i then estimated i else 0) +
+          ∑ i : Fin slots, ε := by
+            rw [Finset.sum_add_distrib]
+    _ = (∑ i : Fin slots, if choice.keep i then estimated i else 0) +
+          (slots : ℝ) * ε := by simp
+
+/-- Retaining rows by estimated utility has at most 2·slots·ε regret
+    against the true-utility optimum when all per-row estimates are
+    uniformly accurate to ε. This makes explicit what SET needs from a
+    learned future-use predictor; current relevance alone is not that proof. -/
+theorem retention_estimate_regret_bound
+    {slots : Nat}
+    (actual estimated : Fin slots → ℝ)
+    (best chosen : RetentionChoice slots)
+    (ε : ℝ) (hε : 0 ≤ ε)
+    (herr : ∀ i, |actual i - estimated i| ≤ ε)
+    (hchosen : totalRetentionUtility estimated best ≤
+      totalRetentionUtility estimated chosen) :
+    totalRetentionUtility actual best ≤
+      totalRetentionUtility actual chosen + 2 * (slots : ℝ) * ε := by
+  have hbest := totalRetentionUtility_estimation_error
+    actual estimated best ε hε herr
+  have hchosenErr := totalRetentionUtility_estimation_error
+    estimated actual chosen ε hε (by
+      intro i
+      simpa [abs_sub_comm] using herr i)
+  linarith
 
 /-- Project the shared value read back into the content-query coordinate
     system. This is a learned linear map, not an independent memory reader. -/

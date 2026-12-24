@@ -236,3 +236,7 @@ import PNDS.WSUAUnified
 #print axioms PNDS.WSUAUnified.Joint.systemStep_preserves_protected
 #print axioms PNDS.WSUAUnified.Joint.systemStep_preserves_retained
 #print axioms PNDS.WSUAUnified.Joint.systemStep_respects_capacity
+#check @PNDS.WSUAUnified.Joint.totalRetentionUtility_estimation_error
+#check @PNDS.WSUAUnified.Joint.retention_estimate_regret_bound
+#print axioms PNDS.WSUAUnified.Joint.totalRetentionUtility_estimation_error
+#print axioms PNDS.WSUAUnified.Joint.retention_estimate_regret_bound
