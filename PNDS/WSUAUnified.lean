@@ -466,7 +466,11 @@ theorem synapticPrecondition_frobenius_nonexpansive
     apply Finset.sum_nonneg
     intro j hj
     exact dot_self_nonneg _
-  nlinarith
+  have hρsq : ρ ^ 2 ≤ 1 := by nlinarith
+  have hscale : ρ ^ 2 * matrixFrobeniusSq S ≤
+      matrixFrobeniusSq S :=
+    mul_le_mul_of_nonneg_right hρsq hS
+  exact le_trans h hscale
 
 /-- One unified synaptic matrix operator: decay, erase, then a single
     predictive-residual write. It is a synaptic-state operator, not the
@@ -1574,10 +1578,12 @@ noncomputable def systemStep
   let evidence2 : JointEvidence slots keyDim factorDim valueDim :=
     evidenceAtQuery evidence1 q2
       (K.synapticScore M.synaptic q2) (K.synapticValue M.synaptic q2)
-  let innovation := jointInnovationFromHops evidence1 evidence2
-    K.hopMix K.hopMixBounds
+  let innovation : JointInnovation slots keyDim factorDim valueDim :=
+    jointInnovationFromHops evidence1 evidence2
+      K.hopMix K.hopMixBounds
   have _hJointUpdateValid := K.jointUpdateValid M x innovation
-  let proposal := K.jointUpdate M x innovation
+  let proposal : JointStateProposal hidden keyDim factorDim valueDim slots outputDim :=
+    K.jointUpdate M x innovation
   let eraseDirection := K.synapticEraseDirection q2 innovation.read
   let writeAddress := K.synapticWriteAddress q2 innovation.read
   let writeTarget := K.synapticWriteTarget x q2 innovation.read
@@ -1616,6 +1622,6 @@ theorem systemStep_advances_one_event
     (M : SystemState hidden keyDim factorDim valueDim slots)
     (x : Vec inputDim) :
     (systemStep K M x).1.cursor = M.cursor + 1 := by
-  simp [systemStep]
+  rfl
 
 end PNDS.WSUAUnified.Joint
