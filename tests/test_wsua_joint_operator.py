@@ -23,6 +23,7 @@ from foundation.v2.wsua.joint_operator import (
     optimal_retention_choice,
     shared_posterior_read,
     two_hop_shared_read,
+    two_hop_mixture_value_map,
     unified_objective,
     source_handle_valid,
     source_reference_allowed,
@@ -299,6 +300,48 @@ class SharedOperatorTests(unittest.TestCase):
                     + gate * second_posterior[atom]
                 )
                 self.assertTrue(isclose(posterior[atom], expected_p, abs_tol=1e-14))
+
+    def test_two_hop_mixed_value_map_recovers_mixed_read_expectation(self):
+        atoms = (
+            ("synaptic", None, None),
+            ("record", 0, True),
+            ("zero", 1, False),
+        )
+        first_posterior = {atoms[0]: 0.7, atoms[1]: 0.3, atoms[2]: 0.0}
+        second_posterior = {atoms[0]: 0.2, atoms[1]: 0.8, atoms[2]: 0.0}
+        first_values = {
+            atoms[0]: (0.0, 2.0),
+            atoms[1]: (3.0, -2.0),
+            atoms[2]: (100.0, 100.0),
+        }
+        second_values = {
+            atoms[0]: (1.0, -1.0),
+            atoms[1]: (4.0, 5.0),
+            atoms[2]: (200.0, 200.0),
+        }
+        gate = 0.4
+        first_read = tuple(
+            sum(first_posterior[a] * first_values[a][j] for a in atoms)
+            for j in range(2)
+        )
+        second_read = tuple(
+            sum(second_posterior[a] * second_values[a][j] for a in atoms)
+            for j in range(2)
+        )
+        expected_read, expected_posterior = two_hop_shared_read(
+            first_read, first_posterior, second_read, second_posterior, gate
+        )
+        posterior, values = two_hop_mixture_value_map(
+            first_posterior, first_values, second_posterior, second_values, gate
+        )
+        self.assertEqual(posterior, expected_posterior)
+        recovered_read = tuple(
+            sum(posterior[a] * values[a][j] for a in atoms)
+            for j in range(2)
+        )
+        for actual, expected in zip(recovered_read, expected_read):
+            self.assertTrue(isclose(actual, expected, rel_tol=1e-13, abs_tol=1e-13))
+        self.assertEqual(values[atoms[2]], (0.0, 0.0))
 
     def test_two_hop_rejects_different_supports_and_unbounded_gate(self):
         first_read, first_posterior = shared_posterior_read(

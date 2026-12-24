@@ -1389,6 +1389,71 @@ noncomputable def twoHopRead
     (α : ℝ) : Vec valueDim :=
   fun j => (1 - α) * jointRead first j + α * jointRead second j
 
+/-- Posterior-conditioned atom values for the convex two-hop mixture.
+    This keeps the marginal atom domain while accounting for query-dependent
+    values (notably the synaptic candidate) at each hop. -/
+noncomputable def twoHopValue
+    {slots keyDim factorDim valueDim : Nat}
+    (first second : JointEvidence slots keyDim factorDim valueDim)
+    (α : ℝ) (a : JointAtom slots) : Vec valueDim :=
+  fun j =>
+    if h : twoHopProbability first second α a = 0 then 0
+    else
+      ((1 - α) * jointProbability first a * atomValue first a j +
+        α * jointProbability second a * atomValue second a j) /
+        twoHopProbability first second α a
+
+/-- Multiplying the mixed posterior mass by its conditional value recovers
+    the sum of the two hop-specific posterior-weighted value contributions. -/
+theorem twoHopProbability_mul_twoHopValue
+    {slots keyDim factorDim valueDim : Nat}
+    (first second : JointEvidence slots keyDim factorDim valueDim)
+    (α : ℝ) (hα0 : 0 ≤ α) (hα1 : α ≤ 1)
+    (a : JointAtom slots) (j : Fin valueDim) :
+    twoHopProbability first second α a *
+        twoHopValue first second α a j =
+      (1 - α) * jointProbability first a * atomValue first a j +
+        α * jointProbability second a * atomValue second a j := by
+  classical
+  unfold twoHopValue
+  by_cases hZero : twoHopProbability first second α a = 0
+  · simp only [if_pos hZero, mul_zero]
+    have hsum :
+        (1 - α) * jointProbability first a +
+          α * jointProbability second a = 0 := by
+      simpa [twoHopProbability] using hZero
+    have hfirst : 0 ≤ (1 - α) * jointProbability first a :=
+      mul_nonneg (by linarith) (jointProbability_nonneg first a)
+    have hsecond : 0 ≤ α * jointProbability second a :=
+      mul_nonneg hα0 (jointProbability_nonneg second a)
+    have hfirstZero :
+        (1 - α) * jointProbability first a = 0 := by linarith
+    have hsecondZero :
+        α * jointProbability second a = 0 := by linarith
+    simp [hfirstZero, hsecondZero]
+  · simp only [if_neg hZero]
+    field_simp [hZero]
+    ring
+
+/-- The convexly mixed read is exactly the expectation of the mixed
+    posterior under the posterior-conditioned atom-value map. -/
+theorem twoHopRead_is_posterior_expectation
+    {slots keyDim factorDim valueDim : Nat}
+    (first second : JointEvidence slots keyDim factorDim valueDim)
+    (α : ℝ) (hα0 : 0 ≤ α) (hα1 : α ≤ 1)
+    (j : Fin valueDim) :
+    twoHopRead first second α j =
+      ∑ a : JointAtom slots,
+        twoHopProbability first second α a *
+          twoHopValue first second α a j := by
+  classical
+  unfold twoHopRead jointRead
+  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro a ha
+  exact (twoHopProbability_mul_twoHopValue
+    first second α hα0 hα1 a j).symm
+
 noncomputable def twoHopRecordProbability
     {slots keyDim factorDim valueDim : Nat}
     (first second : JointEvidence slots keyDim factorDim valueDim)
@@ -1480,10 +1545,13 @@ structure SystemState (hidden keyDim factorDim valueDim slots : Nat) where
 structure JointInnovation (slots keyDim factorDim valueDim : Nat) where
   evidence : JointEvidence slots keyDim factorDim valueDim
   posterior : JointAtom slots → ℝ
+  value : JointAtom slots → Vec valueDim
   read : Vec valueDim
   rowMass : Fin slots → ℝ
   posteriorNonneg : ∀ a, 0 ≤ posterior a
   posteriorNormalized : ∑ a, posterior a = 1
+  readIsPosteriorExpectation : ∀ j,
+    read j = ∑ a, posterior a * value a j
   rowMassConsistent : ∀ i,
     rowMass i = ∑ side : Bool, posterior (Sum.inr (i, side))
 
@@ -1509,12 +1577,17 @@ noncomputable def jointInnovationFromHops
     JointInnovation slots keyDim factorDim valueDim where
   evidence := second
   posterior := twoHopProbability first second mix
+  value := twoHopValue first second mix
   read := twoHopRead first second mix
   rowMass := twoHopRecordProbability first second mix
   posteriorNonneg := by
     intro a
     exact twoHopProbability_nonneg first second mix a hmix.1 hmix.2
   posteriorNormalized := twoHopProbability_normalized first second mix hmix.1 hmix.2
+  readIsPosteriorExpectation := by
+    intro j
+    exact twoHopRead_is_posterior_expectation
+      first second mix hmix.1 hmix.2 j
   rowMassConsistent := by
     intro i
     rfl

@@ -243,3 +243,9 @@ import PNDS.WSUAUnified
 #print axioms PNDS.WSUAUnified.synapticWriteByMix_interference_factorization
 #print axioms PNDS.WSUAUnified.synapticWriteByMix_orthogonal_query_invariant
 #print axioms PNDS.WSUAUnified.synapticWriteByMix_fixed_point_scaled_target
+#check @PNDS.WSUAUnified.Joint.twoHopValue
+#check @PNDS.WSUAUnified.Joint.twoHopProbability_mul_twoHopValue
+#check @PNDS.WSUAUnified.Joint.twoHopRead_is_posterior_expectation
+#check @PNDS.WSUAUnified.Joint.JointInnovation.readIsPosteriorExpectation
+#print axioms PNDS.WSUAUnified.Joint.twoHopProbability_mul_twoHopValue
+#print axioms PNDS.WSUAUnified.Joint.twoHopRead_is_posterior_expectation

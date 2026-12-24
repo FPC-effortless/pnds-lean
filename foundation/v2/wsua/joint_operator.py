@@ -326,6 +326,59 @@ def two_hop_shared_read(
     )
     return read, posterior
 
+
+def two_hop_mixture_value_map(
+    first_posterior: dict[tuple[str, int | None, bool | None], float],
+    first_values: dict[tuple[str, int | None, bool | None], Sequence[float]],
+    second_posterior: dict[tuple[str, int | None, bool | None], float],
+    second_values: dict[tuple[str, int | None, bool | None], Sequence[float]],
+    hop_mix: float,
+) -> tuple[
+    dict[tuple[str, int | None, bool | None], float],
+    dict[tuple[str, int | None, bool | None], tuple[float, ...]],
+]:
+    """Build a value map whose expectation equals the mixed two-hop read.
+
+    Values are posterior-mass-weighted across the two query evaluations.
+    If an atom has zero mixed posterior mass, its value is defined as zero;
+    it contributes nothing to the expectation.
+    """
+    if not 0.0 <= hop_mix <= 1.0:
+        raise ValueError("two-hop mix must lie in [0, 1]")
+    supports = (
+        set(first_posterior),
+        set(second_posterior),
+        set(first_values),
+        set(second_values),
+    )
+    if any(support != supports[0] for support in supports[1:]):
+        raise ValueError("posterior and value maps must use identical atom support")
+    if any(p < 0.0 for p in first_posterior.values()) or any(
+        p < 0.0 for p in second_posterior.values()
+    ):
+        raise ValueError("posterior masses must be nonnegative")
+
+    posterior: dict[tuple[str, int | None, bool | None], float] = {}
+    values: dict[tuple[str, int | None, bool | None], tuple[float, ...]] = {}
+    for atom in first_posterior:
+        first_value = tuple(first_values[atom])
+        second_value = tuple(second_values[atom])
+        if len(first_value) != len(second_value):
+            raise ValueError("hop value dimensions differ")
+        mass_first = (1.0 - hop_mix) * first_posterior[atom]
+        mass_second = hop_mix * second_posterior[atom]
+        mass = mass_first + mass_second
+        posterior[atom] = mass
+        if mass == 0.0:
+            values[atom] = (0.0,) * len(first_value)
+        else:
+            values[atom] = tuple(
+                (mass_first * first_value[j] + mass_second * second_value[j]) / mass
+                for j in range(len(first_value))
+            )
+    return posterior, values
+
+
 def shared_posterior_read(
     query: FactorQuery,
     weights: ScoreWeights,
