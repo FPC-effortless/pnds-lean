@@ -125,6 +125,11 @@ import PNDS.WSUAUnified
 #check @PNDS.WSUAUnified.Joint.jointProbability_normalized
 #check @PNDS.WSUAUnified.Joint.ineligible_record_has_zero_probability
 #check @PNDS.WSUAUnified.Joint.systemStep_advances_one_event
+#check @PNDS.WSUAUnified.Joint.JointInnovation
+#check @PNDS.WSUAUnified.Joint.JointStateProposal
+#check @PNDS.WSUAUnified.Joint.jointInnovationFromHops
+#check @PNDS.WSUAUnified.Joint.SystemKernel.jointUpdate
+#check @PNDS.WSUAUnified.Joint.SystemKernel.jointUpdateValid
 #check @PNDS.WSUAUnified.Joint.sourceReadVisible
 #check @PNDS.WSUAUnified.Joint.evidenceAtQuery
 #check @PNDS.WSUAUnified.Joint.atomEligible_evidenceAtQuery
@@ -201,6 +206,7 @@ import PNDS.WSUAUnified
 #print axioms PNDS.WSUAUnified.Joint.jointProbability_nonneg
 #print axioms PNDS.WSUAUnified.Joint.jointProbability_normalized
 #print axioms PNDS.WSUAUnified.Joint.ineligible_record_has_zero_probability
+#print axioms PNDS.WSUAUnified.Joint.jointInnovationFromHops
 #print axioms PNDS.WSUAUnified.Joint.systemStep_advances_one_event
 #print axioms PNDS.WSUAUnified.Joint.sourceReadVisible
 #print axioms PNDS.WSUAUnified.Joint.atomEligible_evidenceAtQuery
