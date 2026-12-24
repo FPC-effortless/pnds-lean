@@ -111,49 +111,49 @@ LRC does not add a second neural memory. The same row may carry an optional sour
 
 Important limitation: these Lean predicates formalize the metadata contract; they do not verify actual source bytes or implement an external posting index. The authentic LRC reader experiment is a separate bounded extractive-reader study. External source registration, digest readback, indexed lookup, transfer accounting and source-exclusive WSUA recall remain open integration work.
 
-## 5. One finite evidence measure and one normalizer
+## 5. One finite evidence space per query evaluation
 
-The common atom set is
+For one query, the common atom set is
 
 \[
 \Omega_t=\{\text{synaptic atom}\}
 \cup\{(i,-),(i,+):i\text{ is eligible}\}.
 \]
 
-The synaptic atom is the read from the one shared associative matrix. Record atoms are the CMT poles from the same shared table. All atoms compete in one partition function:
+The synaptic atom is the read candidate from the one associative matrix. Record atoms are the CMT poles from the same shared table. At each query evaluation, all candidates use one partition:
 
 \[
-Z_t=\sum_{a\in\Omega_t}e^{\ell_t(a)},\qquad
-\pi_t(a)=\frac{e^{\ell_t(a)}}{Z_t}.
+Z(q)=\sum_{a\in\Omega_t}\exp(\ell_q(a)),\qquad
+\pi_q(a)=\frac{\exp(\ell_q(a))}{Z(q)}.
 \]
 
-The shared read is
+Lean proves the sentinel synaptic atom makes each partition strictly positive, the posterior is nonnegative and normalized, and an ineligible or unretained row receives zero probability. There is no separately normalized FACPA, CMT, SET or LRC reader within a single query evaluation.
 
-\[
-z_t=\sum_{a\in\Omega_t}\pi_t(a)v_t(a).
-\]
+The parameterized `systemStep` is two-hop. It evaluates the shared support at `q1`, forms a first read, refines the query to `q2`, and evaluates the same row/slot eligibility support again. Support identity follows from `atomEligible_evidenceAtQuery`, but the two query evaluations have distinct partition functions `Z(q1)` and `Z(q2)`. The gate then mixes the two normalized posteriors and their reads by a convex coefficient. It is inaccurate to describe this as one normalizer shared across both hops.
 
-Lean proves that the sentinel synaptic atom makes `Z_t>0`, that posterior weights are nonnegative, and that their sum is exactly one. An ineligible or unretained row receives zero probability. There is no separately normalized FACPA read, CMT read, SET read or LRC read.
+There is also an unresolved value-consistency condition. The synaptic candidate value can be query-dependent, so the mixture of the two reads has not yet been proved equal to the expectation of the mixed atom posterior under a single fixed atom-value map. `JointInnovation` ties posterior normalization and row marginals together, but currently has no proof tying its read to that posterior expectation. This is an open mathematical contract.
 
-## 6. One state transition
+## 6. One parameterized product-state transition
 
-`SystemKernel` supplies the learned maps (projections, gates, recurrence and decoder), while `systemStep` binds them into one mathematical operation:
+`SystemKernel` supplies the learned maps and proof contracts. `systemStep` binds them into one transition:
 
 \[
 \begin{aligned}
-q_t&=\mathcal Q(r_t,W_t,x_t),\\
-\pi_t&=\operatorname{Gibbs}(q_t,\mathcal M_t,\text{one shared support}),\\
-z_t&=\sum_a\pi_t(a)v_t(a),\\
-(r_{t+1},W_{t+1})&=\mathcal C(r_t,W_t,x_t,z_t),\\
-S_{t+1}&=\mathcal P(S_t,q_t,x_t,z_t),\\
-(R_{t+1},H_{t+1})&=\mathcal L(R_t,H_t,q_t,x_t,\pi_t,z_t),\\
-p_{t+1}&=p_t+1.
+q_1&=\mathcal Q(r_t,W_t,x_t),\\
+E_1&=\operatorname{Evidence}(q_1,\mathcal M_t),\\
+z_1&=\operatorname{JointRead}(E_1),\\
+q_2&=\operatorname{COGRefine}(q_1,z_1),\\
+E_2&=\operatorname{EvidenceAtQuery}(E_1,q_2),\\
+\mathcal I_t&=\operatorname{MixHops}(E_1,E_2,\alpha),\\
+P_t&=\operatorname{JointUpdate}(\mathcal M_t,x_t,\mathcal I_t),\\
+S_{t+1}&=\operatorname{DecayEraseWrite}(S_t,q_2,x_t,\mathcal I_t),\\
+\mathcal M_{t+1}&=(P_t.r,P_t.W,S_{t+1},P_t.R,P_t.H,p_t+1).
 \end{aligned}
 \]
 
-The same `q_t`, `π_t` and `z_t` feed recurrence, synaptic plasticity, record commitment and history adaptation. `systemStep_advances_one_event` proves the cursor advances exactly once. The maps are evaluated from the same prior state; the architecture's read-before-write rule remains mandatory.
+The non-synaptic coordinates—recurrent state, workspace, shared cells, occupied bits, history and output—are proposed by one `jointUpdate` product-state function, not separate COG/record/history/decoder callbacks. The synaptic coordinate is updated explicitly by the ordered decay → erase → continuous-write operator. `jointUpdateValid` requires protected and retained rows to remain unchanged and occupied and caps the proposed occupied-row count at the same retention budget. `systemStep_advances_one_event` proves a one-event cursor advance.
 
-This is the formal joint-operator interface. It is not yet a source-to-Lean proof of every PyTorch gate, nor evidence that all these learned paths contribute causally in a trained checkpoint.
+This is stronger than separate subsystem update callbacks, but it remains a parameterized mathematical interface. The projections, gates, score/value maps and product-state updater are not yet refined to the actual trained PyTorch graph. It also does not prove complete nonlinear contraction, whole-system causal noninterference or posterior/read expectation consistency.
 
 ## 7. What is not a runtime memory component
 
@@ -173,4 +173,4 @@ This is the formal joint-operator interface. It is not yet a source-to-Lean proo
 8. Establish learned contribution using independent true/wrong/absent/sham/erase/restore/bystander controls and free-generation exact-source recall.
 9. Measure physical bytes, training cost, prefill, decode and cost per successful task. No algebraic identity alone is a speedup.
 
-The formal status is therefore **joint operator schema with several exact component theorems**, not a completed or trained unified WSUA model.
+The formal status is **CI-verified parameterized product-state schema with exact component algebra**, not a source-refined or trained unified WSUA model. Mixed-write fixed points and cross-address interference now have exact Lean contracts; two-hop posterior/read expectation consistency, whole-system causality, nonlinear stability, implementation refinement and compute advantage remain open.

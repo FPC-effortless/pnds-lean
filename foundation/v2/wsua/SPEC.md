@@ -73,6 +73,50 @@ y_{t,j}-\operatorname{read}(S_t^{\text{res}},f_t)_j
 
 Thus an address-local error is reduced when `0\le1-\eta_t\|f_t\|^2\le1`. If `\eta_t=1` and `\|f_t\|_2=1`, the addressed value is exact in real arithmetic. For any `u` with `u^\top f_t=0`, the write leaves `u^\top S_t` unchanged. None of these pointwise identities establish general memory capacity or retrieval under learned routing.
 
+### Continuous additive/residual write coefficient
+
+The branch formalizes the continuous rule
+
+\[
+S'=S+\eta f(y-\rho S^\top f)^\top,\qquad 0\le\rho\le1.
+\]
+
+For a unit address, the addressed read follows
+
+\[
+x'=(1-\eta\rho)x+\eta y.
+\]
+
+At a fixed point with nonzero gain, Lean proves
+
+\[
+\rho x^*=y.
+\]
+
+Thus for \(0<\rho<1\), the equilibrium is \(x^*=y/\rho\), not the unscaled target \(y\). At \(\rho=0\), the rule is additive and has no finite fixed point for a nonzero target; at \(\rho=1\), it is the standard residual write. The coefficient is not a target-unbiased interpolation gate. Intermediate values require an explicit target-scale convention or calibration, and bounded one-step coefficients alone do not prove convergence.
+
+Lean contract: `synapticWriteByMix_fixed_point_scaled_target`.
+
+### Cross-address interference
+
+For a write at address \(f\) and a second query \(u\), the read change is
+
+\[
+\Delta\operatorname{read}(u)
+=\eta(u^\top f)(y-\rho S^\top f).
+\]
+
+For each value coordinate, its magnitude factors as
+
+\[
+\left|\Delta\operatorname{read}(u)_j\right|
+=|\eta|\,|u^\top f|\,|y_j-\rho(S^\top f)_j|.
+\]
+
+Orthogonal query/write directions therefore have exactly zero interference for this operator. This motivates measuring FACPA address coherence, but does not prove that learned addresses become low-coherence or that recurrent/record-mediated interference is controlled.
+
+Lean contracts: `synapticWriteByMix_interference_factorization` and `synapticWriteByMix_orthogonal_query_invariant`.
+
 ### Conditional energy bounds
 
 For `0≤β≤1` and `\|e\|₂≤1`:
@@ -156,7 +200,7 @@ The mathematical state interface must ultimately specify:
 - prediction loss and exact/wrong-source/erase counterfactual losses;
 - gradients, optimizer updates, serialization and restoration.
 
-These full semantics are not yet formalized as a single `step : State → Input → State × Output` function. Whole-model formalization status is therefore **OPEN**.
+A parameterized Lean `systemStep : State → Input → State × Output` now exists. It evaluates first-hop shared evidence, refines the query with COG, evaluates the same row/slot eligibility support again, builds one `JointInnovation`, calls one `jointUpdate` for a coupled recurrent/workspace/record/history/output proposal, applies the explicit synaptic decay/erase/write operator, and advances the cursor once. The `jointUpdateValid` contract requires protected and retained rows to remain unchanged and occupied and caps the proposed occupied count at the shared budget. This is a mathematical transition schema, not a concrete source-refined implementation: learned maps remain abstract, and the full trained-model refinement remains **OPEN**.
 
 
 ## 8. One joint evidence operator (not a fusion pipeline)
@@ -188,13 +232,15 @@ Z=\sum_{a\in\Omega}\exp(\ell_a),\quad
 z=\sum_{a\in\Omega}\pi_a v_a.
 \]
 
-The same z and row-marginal probabilities drive the COG recurrent/workspace update, the synaptic update, record commitment and bounded history update. This is one state transition with one evidence posterior; it is not a series of independent FACPA/CMT/SET/LRC readers. The kernel's concrete learned maps remain parameters to be source-refined and qualified.
+The system transition evaluates the same prior row/slot eligibility support twice: first at query `q1`, then at the COG-refined query `q2`. Each query evaluation has its own common partition over the synaptic candidate and eligible record poles. The two normalized atom posteriors and their reads are convexly mixed by a bounded hop coefficient. Therefore the two-hop implementation does **not** share one partition function across both hops; it uses distinct query-conditioned normalizers `Z(q1)` and `Z(q2)` over the same nominal support.
 
-The Lean layer proves the equal-mass two-pole collapse and defines the shared finite evidence measure, its nonnegative normalized posterior, eligibility filtering and one-step state interface. External LRC lookup, learned SET optimality and the full PyTorch refinement remain open.
+A remaining consistency gap is explicit: the synaptic candidate value may depend on the query, so the mixed read is not yet proved to be the expectation of the mixed posterior under one fixed atom-value map. `JointInnovation` proves posterior nonnegativity, normalization and row-marginal consistency, but it does not yet prove `read = sum(posterior(atom) * value(atom))` for a single value map across both hops. A hop-indexed atom/value construction or a derived mixture value for the synaptic atom must close this contract.
+
+The Lean layer proves equal-mass two-pole collapse, per-query shared posterior normalization, fixed-support two-hop convex mixing, and a parameterized product-state transition. External source-byte authentication, a concrete retention optimizer, posterior/read expectation consistency and the full PyTorch refinement remain open.
 
 
 ## 9. Machine-checked joint operator status
 
-The PNDS.WSUAUnified.Joint namespace is compiled and axiom-audited in CI run [51464784451](https://github.com/FPC-effortless/pnds-lean/actions/runs/51464784451), commit 73c157636851618303bcb9de59e00d6273136580. The build passed its required module checks and no-sorry scan. Python reference suites passed 9 foundation, 12 variant-math, 24 WSUA and 8 joint-operator tests.
+The current Lean module and theorem audit passed CI run [51471844061](https://github.com/FPC-effortless/pnds-lean/actions/runs/51471844061), commit `aa14ce270ee9da01d3ccfa9e3a9f9a2966a86d08`. The required roots compiled, the no-`sorry` scan was clean, and the axiom-audit step completed. Python suites passed 9 foundation, 12 variant-math, 30 WSUA math and 16 joint-operator tests. This receipt includes the parameterized product-state transition and the mixed-write fixed-point/interference theorems; it does not close source refinement, posterior/read consistency or trained-model claims.
 
 This confirms the definitions and theorems in the verified commit. It does not make the parameterized SystemKernel a source-refined implementation or assert that any trained checkpoint uses the complete joint operator.

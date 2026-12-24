@@ -2,7 +2,7 @@
   "schema": "pnds.wsua.unified.math.v2",
   "variant_id": "WSUA-UNIFIED-MATH-001",
   "version": "2.0.0",
-  "status": "JOINT_OPERATOR_SCHEMA_CI_VERIFIED_PARTIAL",
+  "status": "JOINT_PRODUCT_STATE_AND_SYNAPTIC_DIAGNOSTICS_CI_VERIFIED_PARTIAL",
   "authority": {
     "mathematics": "FPC-effortless/pnds-lean",
     "implementation_and_empirical_evidence": "FPC-effortless/woyengi-research-evidence"
@@ -82,7 +82,13 @@
     "joint_posterior_nonnegativity_and_normalization",
     "ineligible_record_zero_posterior",
     "parameterized_one_state_transition_with_shared_read",
-    "retention_policy_feasibility_is_kernel_contract"
+    "retention_policy_feasibility_is_kernel_contract",
+    "parameterized_system_step_with_joint_product_state_proposal",
+    "two_hop_query_refinement_and_shared_eligibility_support",
+    "two_hop_posterior_convex_mixture_normalization",
+    "synaptic_write_mix_fixed_point_scaled_target_identity",
+    "synaptic_write_mix_cross_query_interference_factorization",
+    "synaptic_write_mix_orthogonal_query_invariance"
   ],
   "open_contracts": [
     "full_unified_transition",
@@ -97,33 +103,43 @@
     "CMT_native_global_normalization_source_refinement",
     "FACPA_learned_address_source_refinement_and_collision_bound",
     "SET_policy_optimality_and_executable_admission_optimizer",
-    "COG_two_hop_query_refinement_and_shared_posterior_mix",
     "LRC_authenticated_source_read_witness_and_strict_prefix",
     "single_training_objective_source_refinement",
-    "full_joint_system_source_to_Lean_refinement"
+    "full_joint_system_source_to_Lean_refinement",
+    "two_hop_joint_posterior_read_expectation_consistency_for_query_dependent_synaptic_values",
+    "whole_system_causal_noninterference_across_synaptic_recurrent_workspace_and_record_routes",
+    "CMT_query_dependent_compression_error_bound_and_safe_consolidation_policy",
+    "shared_posterior_calibration_across_synaptic_and_typed_record_atoms",
+    "FACPA_learned_address_coherence_and_interference_control",
+    "structured_affine_composition_rank_growth_and_state_dependent_scan_legality",
+    "full_record_lifecycle_and_future_utility_prediction"
   ],
   "non_claims": [
     "no_full_model_Lean_proof",
     "no_trained_checkpoint_qualification",
     "no_floating_point_equivalence",
     "no_recall_or_intelligence_guarantee",
-    "no_speedup_or_compute_multiplier"
+    "no_speedup_or_compute_multiplier",
+    "no_two_hop_mixed_read_expectation_identity_yet",
+    "no_whole_system_causal_noninterference_proof",
+    "no_CMT_query_dependent_compression_error_bound",
+    "no_shared_posterior_calibration_result"
   ],
   "verification": {
     "workflow": "Lean",
-    "run_id": 51464784451,
-    "run_url": "https://github.com/FPC-effortless/pnds-lean/actions/runs/51464784451",
-    "head_commit": "73c157636851618303bcb9de59e00d6273136580",
+    "run_id": 51471844061,
+    "run_url": "https://github.com/FPC-effortless/pnds-lean/actions/runs/51471844061",
+    "head_commit": "aa14ce270ee9da01d3ccfa9e3a9f9a2966a86d08",
     "conclusion": "success",
     "checks": {
       "python_foundation_tests": 9,
       "python_variant_math_tests": 12,
-      "python_wsua_tests": 24,
-      "python_joint_operator_tests": 8,
+      "python_wsua_tests": 30,
+      "python_joint_operator_tests": 16,
       "lean_build": "success",
       "required_olean": "PNDS/WSUAUnified.olean",
       "sorry_scan": "clean",
-      "axiom_audit": "completed; WSUA theorem dependencies include only Lean standard foundational axioms"
+      "axiom_audit": "completed; audited theorem dependencies include only Lean standard foundational axioms"
     }
   }
 }
