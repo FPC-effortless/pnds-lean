@@ -1871,6 +1871,10 @@ noncomputable def systemStepEvidence
   let evidence2 : JointEvidence slots keyDim factorDim valueDim :=
     evidenceAtQuery evidence1 q2
       (K.synapticScore M.synaptic q2) (K.synapticValue M.synaptic q2)
+  exact { refinedQuery := q2
+          innovation := jointInnovationFromHops evidence1 evidence2
+            K.hopMix K.hopMixBounds }
+
 /-- The second-hop evidence used by the state transition is bound to the
     absolute cursor of the prior state; its source-prefix checks cannot use
     an independently chosen future or stale query position. -/
@@ -1881,10 +1885,8 @@ theorem systemStepEvidence_queryPosition_eq_cursor
     (x : Vec inputDim) :
     (systemStepEvidence K M x).innovation.evidence.scope.queryPosition =
       M.cursor := by
-  simp [systemStepEvidence, K.makeScopeCursor]
-  exact { refinedQuery := q2
-          innovation := jointInnovationFromHops evidence1 evidence2
-            K.hopMix K.hopMixBounds }
+  simp [systemStepEvidence, jointInnovationFromHops, evidenceAtQuery,
+    K.makeScopeCursor]
 
 noncomputable def systemStepProposal
     {hidden inputDim keyDim factorDim valueDim slots outputDim : Nat}
