@@ -4,6 +4,7 @@
 **Implementation and empirical evidence:** FPC-effortless/woyengi-research-evidence  
 **Formal entrypoint:** PNDS/WSUAUnified.lean  
 **Unified operator specification:** [JOINT-OPERATOR.md](JOINT-OPERATOR.md)
+**11-workstream register:** [ESTABLISHMENT-REGISTER.md](ESTABLISHMENT-REGISTER.md)
 
 ## Architectural rule
 
