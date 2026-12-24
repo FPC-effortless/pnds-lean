@@ -450,6 +450,62 @@ theorem synapticWriteByMix_address_read
   rw [synRead_synapticWriteByMix]
   ring
 
+/-- The effect of one mixed write on another query is exactly its address
+    overlap times the residual-like write payload. This exposes the precise
+    cross-memory interference coefficient. -/
+theorem synapticWriteByMix_interference_factorization
+    {keyDim valueDim : Nat}
+    (mix : ℝ) (S : SynMatrix keyDim valueDim)
+    (f u : Vec keyDim) (y : Vec valueDim) (η : ℝ)
+    (j : Fin valueDim) :
+    |synRead (synapticWriteByMix mix S f y η) u j - synRead S u j| =
+      |η| * |dot u f| * |y j - mix * synRead S f j| := by
+  calc
+    |synRead (synapticWriteByMix mix S f y η) u j - synRead S u j| =
+        |η * dot u f * (y j - mix * synRead S f j)| := by
+          rw [synRead_synapticWriteByMix]
+          congr 1
+          ring
+    _ = |η| * |dot u f| * |y j - mix * synRead S f j| := by
+          simp only [abs_mul]
+
+/-- Orthogonal query directions are unaffected by a mixed write, not merely
+    by the residual-write endpoint. -/
+theorem synapticWriteByMix_orthogonal_query_invariant
+    {keyDim valueDim : Nat}
+    (mix : ℝ) (S : SynMatrix keyDim valueDim)
+    (f u : Vec keyDim) (y : Vec valueDim) (η : ℝ)
+    (horth : dot u f = 0) :
+    synRead (synapticWriteByMix mix S f y η) u =
+      synRead S u := by
+  funext j
+  rw [synRead_synapticWriteByMix]
+  simp [horth]
+
+/-- For a unit address, every nonzero-gain fixed point of the mixed write
+    satisfies mix * recalled_value = target. Thus intermediate mix values
+    do not generally estimate the unscaled target; only mix = 1 has the
+    intended residual-write fixed point for arbitrary nonzero targets. -/
+theorem synapticWriteByMix_fixed_point_scaled_target
+    {keyDim valueDim : Nat}
+    (mix η : ℝ) (S : SynMatrix keyDim valueDim)
+    (f : Vec keyDim) (y : Vec valueDim)
+    (j : Fin valueDim)
+    (hunit : dot f f = 1) (hη : η ≠ 0)
+    (hfixed :
+      synRead (synapticWriteByMix mix S f y η) f j =
+        synRead S f j) :
+    mix * synRead S f j = y j := by
+  have hstep := synapticWriteByMix_address_read mix S f y η j
+  rw [hunit, hfixed] at hstep
+  have hzero :
+      η * (y j - mix * synRead S f j) = 0 := by
+    nlinarith [hstep]
+  rcases mul_eq_zero.mp hzero with heta | hres
+  · exact False.elim (hη heta)
+  · linarith
+
+
 theorem synapticPrecondition_frobenius_nonexpansive
     {keyDim valueDim : Nat}
     (d : Fin keyDim → ℝ) (e : Vec keyDim)
