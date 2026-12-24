@@ -1433,7 +1433,6 @@ theorem twoHopProbability_mul_twoHopValue
     simp [hfirstZero, hsecondZero]
   ·
     field_simp [hZero]
-    ring
 
 /-- The convexly mixed read is exactly the expectation of the mixed
     posterior under the posterior-conditioned atom-value map. -/
