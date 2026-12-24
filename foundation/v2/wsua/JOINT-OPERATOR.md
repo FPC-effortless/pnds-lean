@@ -131,7 +131,17 @@ Lean proves the sentinel synaptic atom makes each partition strictly positive, t
 
 The parameterized `systemStep` is two-hop. It evaluates the shared support at `q1`, forms a first read, refines the query to `q2`, and evaluates the same row/slot eligibility support again. Support identity follows from `atomEligible_evidenceAtQuery`, but the two query evaluations have distinct partition functions `Z(q1)` and `Z(q2)`. The gate then mixes the two normalized posteriors and their reads by a convex coefficient. It is inaccurate to describe this as one normalizer shared across both hops.
 
-There is also an unresolved value-consistency condition. The synaptic candidate value can be query-dependent, so the mixture of the two reads has not yet been proved equal to the expectation of the mixed atom posterior under a single fixed atom-value map. `JointInnovation` ties posterior normalization and row marginals together, but currently has no proof tying its read to that posterior expectation. This is an open mathematical contract.
+To preserve the expectation identity when atom values are query-dependent, the formalization defines a posterior-conditioned mixed value for every atom:
+
+\[
+v_{\mathrm{mix}}(a)=
+\frac{(1-\alpha)\pi_1(a)v_1(a)+\alpha\pi_2(a)v_2(a)}
+{(1-\alpha)\pi_1(a)+\alpha\pi_2(a)}
+\]
+
+when the mixed mass is positive, and zero when that mass is zero. Lean proves that multiplying this value by the mixed posterior recovers the two hop-weighted value contributions, and that the sum over atoms equals the convexly mixed read. `JointInnovation` stores the resulting value map and carries the proof field `readIsPosteriorExpectation`.
+
+This closes the expectation identity as an exact-real mathematical contract. The value map is conditional on the mixed posterior; it is not a static value shared unchanged by both hops. A concrete runtime must compute or faithfully refine this value map. Source-level implementation correspondence remains open.
 
 ## 6. One parameterized product-state transition
 
@@ -153,7 +163,7 @@ S_{t+1}&=\operatorname{DecayEraseWrite}(S_t,q_2,x_t,\mathcal I_t),\\
 
 The non-synaptic coordinates—recurrent state, workspace, shared cells, occupied bits, history and output—are proposed by one `jointUpdate` product-state function, not separate COG/record/history/decoder callbacks. The synaptic coordinate is updated explicitly by the ordered decay → erase → continuous-write operator. `jointUpdateValid` requires protected and retained rows to remain unchanged and occupied and caps the proposed occupied-row count at the same retention budget. `systemStep_advances_one_event` proves a one-event cursor advance.
 
-This is stronger than separate subsystem update callbacks, but it remains a parameterized mathematical interface. The projections, gates, score/value maps and product-state updater are not yet refined to the actual trained PyTorch graph. It also does not prove complete nonlinear contraction, whole-system causal noninterference or posterior/read expectation consistency.
+This is stronger than separate subsystem update callbacks, but it remains a parameterized mathematical interface. The projections, gates, score/value maps and product-state updater are not yet refined to the actual trained PyTorch graph. It also does not prove complete nonlinear contraction or whole-system causal noninterference.
 
 ## 7. What is not a runtime memory component
 
@@ -173,4 +183,4 @@ This is stronger than separate subsystem update callbacks, but it remains a para
 8. Establish learned contribution using independent true/wrong/absent/sham/erase/restore/bystander controls and free-generation exact-source recall.
 9. Measure physical bytes, training cost, prefill, decode and cost per successful task. No algebraic identity alone is a speedup.
 
-The formal status is **CI-verified parameterized product-state schema with exact component algebra**, not a source-refined or trained unified WSUA model. Mixed-write fixed points and cross-address interference now have exact Lean contracts; two-hop posterior/read expectation consistency, whole-system causality, nonlinear stability, implementation refinement and compute advantage remain open.
+The formal status is **CI-verified parameterized product-state schema with exact component algebra**, not a source-refined or trained unified WSUA model. Mixed-write fixed points, cross-address interference and two-hop posterior/read expectation consistency now have exact Lean contracts; whole-system causality, nonlinear stability, implementation refinement and compute advantage remain open.

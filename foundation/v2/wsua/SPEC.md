@@ -234,13 +234,34 @@ z=\sum_{a\in\Omega}\pi_a v_a.
 
 The system transition evaluates the same prior row/slot eligibility support twice: first at query `q1`, then at the COG-refined query `q2`. Each query evaluation has its own common partition over the synaptic candidate and eligible record poles. The two normalized atom posteriors and their reads are convexly mixed by a bounded hop coefficient. Therefore the two-hop implementation does **not** share one partition function across both hops; it uses distinct query-conditioned normalizers `Z(q1)` and `Z(q2)` over the same nominal support.
 
-A remaining consistency gap is explicit: the synaptic candidate value may depend on the query, so the mixed read is not yet proved to be the expectation of the mixed posterior under one fixed atom-value map. `JointInnovation` proves posterior nonnegativity, normalization and row-marginal consistency, but it does not yet prove `read = sum(posterior(atom) * value(atom))` for a single value map across both hops. A hop-indexed atom/value construction or a derived mixture value for the synaptic atom must close this contract.
+The mixed read is now made consistent with the mixed posterior by defining a posterior-conditioned value for each atom. If \(\pi_1,\pi_2\) are the two hop posteriors and \(v_1,v_2\) their query-conditioned values, then
 
-The Lean layer proves equal-mass two-pole collapse, per-query shared posterior normalization, fixed-support two-hop convex mixing, and a parameterized product-state transition. External source-byte authentication, a concrete retention optimizer, posterior/read expectation consistency and the full PyTorch refinement remain open.
+\[
+\pi_{\mathrm{mix}}(a)=(1-\alpha)\pi_1(a)+\alpha\pi_2(a),
+\]
+
+\[
+v_{\mathrm{mix}}(a)=
+\begin{cases}
+\dfrac{(1-\alpha)\pi_1(a)v_1(a)+\alpha\pi_2(a)v_2(a)}{\pi_{\mathrm{mix}}(a)},
+&\pi_{\mathrm{mix}}(a)>0,\\
+0,&\pi_{\mathrm{mix}}(a)=0.
+\end{cases}
+\]
+
+Lean proves the pointwise mass/value identity and hence
+
+\[
+z_{\mathrm{mix}}=\sum_a\pi_{\mathrm{mix}}(a)v_{\mathrm{mix}}(a).
+\]
+
+`JointInnovation` now carries this value map and the proof field `readIsPosteriorExpectation`. This closes the two-hop expectation identity at the mathematical innovation boundary. The mixed value is posterior-conditioned, not simply the first- or second-hop static value. The concrete PyTorch refinement must preserve this construction; that implementation obligation remains open.
+
+The Lean layer proves equal-mass two-pole collapse, per-query shared posterior normalization, fixed-support two-hop convex mixing with a consistent mixed value map, and a parameterized product-state transition. External source-byte authentication, a concrete retention optimizer and the full PyTorch refinement remain open.
 
 
 ## 9. Machine-checked joint operator status
 
-The current Lean module and theorem audit passed CI run [51471844061](https://github.com/FPC-effortless/pnds-lean/actions/runs/51471844061), commit `aa14ce270ee9da01d3ccfa9e3a9f9a2966a86d08`. The required roots compiled, the no-`sorry` scan was clean, and the axiom-audit step completed. Python suites passed 9 foundation, 12 variant-math, 30 WSUA math and 16 joint-operator tests. This receipt includes the parameterized product-state transition and the mixed-write fixed-point/interference theorems; it does not close source refinement, posterior/read consistency or trained-model claims.
+The current Lean module and theorem audit passed CI run [51473898412](https://github.com/FPC-effortless/pnds-lean/actions/runs/51473898412), commit `edfa75acefdc9b6edae95d09c66f017b3d4a179e`. The required roots compiled, the no-`sorry` scan was clean, and the axiom-audit step completed. Python suites passed 9 foundation, 12 variant-math, 30 WSUA math and 17 joint-operator tests. The audited scope includes the mixed-write fixed-point/interference theorems, the parameterized product-state transition and the two-hop read-expectation identity. Source refinement, whole-system causality and trained-model claims remain open.
 
 This confirms the definitions and theorems in the verified commit. It does not make the parameterized SystemKernel a source-refined implementation or assert that any trained checkpoint uses the complete joint operator.

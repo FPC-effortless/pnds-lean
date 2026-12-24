@@ -1,9 +1,10 @@
 """Reference semantics for the one shared WSUA evidence operator.
 
-FACPA, CMT, SET and LRC appear as score factors or support constraints over one
-record table. The associative matrix contributes one sentinel candidate. All
-candidates share one normalized posterior; there are no separate readouts or
-memory-specific normalizers.
+FACPA, CMT, SET and LRC are score factors or support constraints over one
+record table. The associative matrix contributes one sentinel candidate.
+Within each query evaluation, all candidates share one normalized posterior.
+Two-hop refinement mixes those query-conditioned posteriors and reads, with a
+posterior-conditioned atom-value map preserving the expectation identity.
 """
 from __future__ import annotations
 

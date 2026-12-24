@@ -104,7 +104,6 @@ import PNDS.WSUAUnified
 #check @PNDS.WSUAUnified.synapticWriteByMix_address_read
 #check @PNDS.WSUAUnified.synapticPrecondition_frobenius_nonexpansive
 #check @PNDS.WSUAUnified.unifiedSynapticOperatorWithMix
-#check @PNDS.WSUAUnified.unifiedSynapticOperatorWithMix
 #check @PNDS.WSUAUnified.decay_then_erase_energy_bound
 #check @PNDS.WSUAUnified.merge_second_moment
 #check @PNDS.WSUAUnified.merge_mixed_moment
@@ -150,20 +149,6 @@ import PNDS.WSUAUnified
 #check @PNDS.WSUAUnified.Joint.cogTwoHopRefine_content_norm_sq_le_one
 #check @PNDS.WSUAUnified.Joint.cogTwoHopRefine_preserves_entity
 #check @PNDS.WSUAUnified.Joint.cogTwoHopRefine_preserves_relation
-#check @PNDS.WSUAUnified.Joint.retentionOptimal_is_feasible
-#check @PNDS.WSUAUnified.Joint.retentionOptimal_maximizes
-#check @PNDS.WSUAUnified.Joint.safeNormalize_norm_sq_le_one
-#check @PNDS.WSUAUnified.Joint.cogTwoHopRefine_content_norm_sq_le_one
-#check @PNDS.WSUAUnified.Joint.sourceRead_strict_prefix
-#check @PNDS.WSUAUnified.Joint.sourceRead_token_count
-#check @PNDS.WSUAUnified.Joint.atomEligible_evidenceAtQuery
-#check @PNDS.WSUAUnified.Joint.twoHopProbability_nonneg
-#check @PNDS.WSUAUnified.Joint.twoHopProbability_normalized
-#check @PNDS.WSUAUnified.Joint.twoHop_gate_coefficients_sum
-#check @PNDS.WSUAUnified.Joint.twoHop_gate_coefficients_nonneg
-#check @PNDS.WSUAUnified.Joint.twoHop_record_probability_nonneg
-#check @PNDS.WSUAUnified.Joint.unifiedObjective_dominates_token_loss
-#check @PNDS.WSUAUnified.Joint.unifiedObjective_nonneg
 #check @PNDS.WSUAUnified.recordVisible_rejects_future_known_fact
 #check @PNDS.WSUAUnified.zero_contrast_pole_identity
 
@@ -223,17 +208,6 @@ import PNDS.WSUAUnified
 #print axioms PNDS.WSUAUnified.Joint.cogTwoHopRefine_preserves_entity
 #print axioms PNDS.WSUAUnified.Joint.cogTwoHopRefine_preserves_relation
 #print axioms PNDS.WSUAUnified.Joint.retentionOptimal_is_feasible
-#print axioms PNDS.WSUAUnified.Joint.retentionOptimal_maximizes
-#print axioms PNDS.WSUAUnified.Joint.safeNormalize_norm_sq_le_one
-#print axioms PNDS.WSUAUnified.Joint.cogTwoHopRefine_content_norm_sq_le_one
-#print axioms PNDS.WSUAUnified.Joint.sourceRead_strict_prefix
-#print axioms PNDS.WSUAUnified.Joint.sourceRead_token_count
-#print axioms PNDS.WSUAUnified.Joint.atomEligible_evidenceAtQuery
-#print axioms PNDS.WSUAUnified.Joint.twoHopProbability_nonneg
-#print axioms PNDS.WSUAUnified.Joint.twoHopProbability_normalized
-#print axioms PNDS.WSUAUnified.Joint.twoHop_record_probability_nonneg
-#print axioms PNDS.WSUAUnified.Joint.unifiedObjective_dominates_token_loss
-#print axioms PNDS.WSUAUnified.Joint.unifiedObjective_nonneg
 #print axioms PNDS.WSUAUnified.recordVisible_rejects_future_known_fact
 #print axioms PNDS.WSUAUnified.zero_contrast_pole_identity
 

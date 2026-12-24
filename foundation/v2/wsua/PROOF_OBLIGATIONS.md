@@ -1,6 +1,6 @@
 # WSUA Unified proof and qualification obligations
 
-Status vocabulary: **PROVED_LEAN_EXACT_REAL**, **PYTHON_REFERENCE_TESTED**, **SOURCE_MAPPING_PINNED**, **OPEN**, **FAILED**. These states are not interchangeable.
+Status vocabulary: **PROVED_LEAN_EXACT_REAL**, **PYTHON_REFERENCE_TESTED**, **SOURCE_MAPPING_PINNED**, **CI_VERIFIED**, **PARTIAL**, **OPEN**, **FAILED**. These states are not interchangeable.
 
 | ID | Mathematical scope | Lean / Python status in this branch | Still required |
 |---|---|---|---|
@@ -48,7 +48,7 @@ The term "implemented" in this table means a mathematical definition or theorem 
 
 ## Joint operator CI-verified contracts
 
-The following contracts were compiled by Lean and included in the axiom audit in run [51471844061](https://github.com/FPC-effortless/pnds-lean/actions/runs/51471844061), commit `aa14ce270ee9da01d3ccfa9e3a9f9a2966a86d08`:
+The following contracts were compiled by Lean and included in the axiom audit in run [51473898412](https://github.com/FPC-effortless/pnds-lean/actions/runs/51473898412), commit `edfa75acefdc9b6edae95d09c66f017b3d4a179e`:
 
 | ID | Mathematical scope | Verified result | Remaining qualification |
 |---|---|---|---|
@@ -57,15 +57,15 @@ The following contracts were compiled by Lean and included in the axiom audit in
 | WSUA-M018 | SET retention feasibility | Protected rows retained; occupied-only; cardinality bounded | A concrete optimizer, utility calibration, ties, overflow and lifecycle implementation |
 | WSUA-M019 | LRC same-row source/version/time gate | Metadata eligibility and mismatch rejection | Digest verification, source bytes, tokenizer span, authorization and strict-prefix refinement |
 | WSUA-M020 | One posterior over synaptic atom plus eligible row poles | Partition strictly positive; posterior nonnegative and normalized; ineligible rows have zero probability | PyTorch/source refinement and finite-precision normalization |
-| WSUA-M021 | One shared product-state transition | One JointInnovation, one non-synaptic product proposal, explicit synaptic update, cursor increments once | Query-conditioned posterior/read consistency, concrete source maps, gradients, read-before-write, optimizer and checkpoint parity |
+| WSUA-M021 | One shared product-state transition | One JointInnovation with posterior/value/read expectation invariant; one non-synaptic product proposal; explicit synaptic update; cursor increments once | Concrete source maps, gradients, read-before-write, optimizer and checkpoint parity |
 
-CI passed 9 foundation tests, 12 variant-math tests, 30 WSUA math tests and 16 joint-operator tests. The build output contained no `sorry`. The new mixed-write and system-transition theorems appear in the axiom audit; their dependencies are Lean's standard foundational axioms.
+CI passed 9 foundation tests, 12 variant-math tests, 30 WSUA math tests and 17 joint-operator tests. The build output contained no `sorry`. The mixed-write, product-state and two-hop read-expectation theorems appear in the axiom audit; their dependencies are Lean's standard foundational axioms.
 
 ## Next unified-system proof obligations
 
 | ID | Mathematical scope | Status | Required proof or evidence |
 |---|---|---|---|
-| WSUA-M022 | COG two-hop query refinement over the same old state and record eligibility support | PARTIAL — Lean CI verified | Query refinement, support invariance and normalized convex mixing are proved. Prove mixed-read expectation consistency when synaptic candidate values depend on query. |
+| WSUA-M022 | COG two-hop query refinement over the same old state and record eligibility support | PARTIAL — Lean CI verified | Query refinement, support invariance, normalized convex mixing and the posterior-conditioned mixed-value expectation identity are proved. Source-refine the conditional value map and its use by the runtime. |
 | WSUA-M023 | LRC source-read witness on the same shared row | PARTIAL — Lean CI verified | Source/version, digest/tokenizer/span metadata equality, strict prior-prefix and token-count contracts are represented. Verify real bytes/digests, tokenizer offsets, authorization and external retrieval. |
 | WSUA-M024 | One shared training objective | PARTIAL — Lean CI verified | CE + exact-counterfactual + source-counterfactual expression is nonnegative and dominates token CE under nonnegative auxiliary terms. Bind terms to the actual shared trajectory and prove implementation/gradient correspondence. |
 | WSUA-M025 | SET retention decision | PARTIAL — Lean CI verified | Feasibility and a maximum-utility contract are specified. A concrete optimizer, utility calibration, ties, overflow, future-use prediction and full lifecycle remain open. |
@@ -73,10 +73,10 @@ CI passed 9 foundation tests, 12 variant-math tests, 30 WSUA math tests and 16 j
 | WSUA-M027 | Full trained-model refinement | OPEN | Relate concrete projections, hop-conditioned values, shared scores, record commits, synaptic update, decoder and optimizer to the Lean transition. |
 | WSUA-M028 | Mixed-write fixed-point calibration | PROVED_LEAN_EXACT_REAL — CI verified | For a unit address and nonzero gain, prove mix × recalled_value = target; intermediate mix values scale the equilibrium. Training must define the target-scale convention. |
 | WSUA-M029 | Cross-query synaptic interference | PROVED_LEAN_EXACT_REAL — CI verified | Exact factorization by gain, address overlap and residual; orthogonal queries are invariant. Prove learned FACPA address-coherence properties and extend the bound across recurrent/record state. |
-| WSUA-M030 | One-posterior/one-read expectation consistency for two-hop WSUA | OPEN | Prove JointInnovation.read = sum posterior(atom) × value(atom) despite query-dependent synaptic values, or use a hop-indexed atom/value construction over the same shared memory support. |
+| WSUA-M030 | Mixed two-hop posterior/read expectation consistency | PROVED_LEAN_EXACT_REAL — CI verified | The mixed posterior and posterior-conditioned atom-value map recover the convexly mixed read exactly; JointInnovation enforces this as a field invariant. The runtime must refine the conditional map. |
 | WSUA-M031 | Whole-system causal noninterference | OPEN | Show future or unauthorized information cannot reach output through synaptic state, recurrent state, workspace, history, source cache, counterfactual targets or indirect write paths. |
 | WSUA-M032 | Query-dependent CMT compression error | OPEN | Define a query-conditioned error against retained source/token history; derive an admission/consolidation threshold tied to downstream read error, not only moment preservation. |
 | WSUA-M033 | Shared posterior calibration | OPEN | Test and bound domination by synaptic versus record poles across age, mass, compression ratio and source type; normalization alone is not calibration. |
 | WSUA-M034 | Structured affine composition and scan legality | OPEN | For frozen coefficients, derive diagonal-plus-low-rank composition and rank growth; separately prove whether state-dependent gates can be precomputed without changing the sequential recurrence. |
 
-The CI receipt applies only to theorem and test scope actually compiled in run 51471844061. It does not prove trained-model behavior, whole-system causality, source refinement or compute superiority.
+The CI receipt applies only to theorem and test scope actually compiled in run 51473898412. It does not prove trained-model behavior, whole-system causality, source refinement or compute superiority.
