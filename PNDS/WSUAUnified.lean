@@ -468,8 +468,8 @@ theorem synapticPrecondition_frobenius_nonexpansive
     exact dot_self_nonneg _
   have hρsq : ρ ^ 2 ≤ 1 := by nlinarith
   have hscale : ρ ^ 2 * matrixFrobeniusSq S ≤
-      matrixFrobeniusSq S :=
-    mul_le_mul_of_nonneg_right hρsq hS
+      matrixFrobeniusSq S := by
+    simpa using mul_le_mul_of_nonneg_right hρsq hS
   exact le_trans h hscale
 
 /-- One unified synaptic matrix operator: decay, erase, then a single
@@ -1598,7 +1598,7 @@ noncomputable def systemStep
   have _hWriteGain :=
     K.synapticWriteGainAddressBound q2 innovation.read
   have _hWriteCoefficient :=
-    synapticWriteByMix_oldReadCoefficient_bounds
+    synapticWriteByMix_oldReadCoefficient_bounds (valueDim := valueDim)
       K.synapticResidualMix K.synapticWriteGain writeAddress
       K.synapticResidualMixBounds.1 K.synapticResidualMixBounds.2
       K.synapticWriteGainNonneg _hWriteGain
@@ -1622,6 +1622,6 @@ theorem systemStep_advances_one_event
     (M : SystemState hidden keyDim factorDim valueDim slots)
     (x : Vec inputDim) :
     (systemStep K M x).1.cursor = M.cursor + 1 := by
-  rfl
+  simp [systemStep]
 
 end PNDS.WSUAUnified.Joint
