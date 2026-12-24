@@ -1414,9 +1414,55 @@ structure SystemState (hidden keyDim factorDim valueDim slots : Nat) where
   isProtected : Fin slots → Bool
   cursor : Nat
 
-/-- The single-step maps consume the same query, evidence measure, posterior
-    read and per-row posterior. The functions encode learned WSUA projections
-    and gates, not independent memory modules. -/
+/-- The complete shared evidence innovation passed to the one coupled
+    state-update operator. Its posterior, read and row marginals are tied
+    together; there are no independent memory-specific posterior streams. -/
+structure JointInnovation (slots keyDim factorDim valueDim : Nat) where
+  evidence : JointEvidence slots keyDim factorDim valueDim
+  posterior : JointAtom slots → ℝ
+  read : Vec valueDim
+  rowMass : Fin slots → ℝ
+  posteriorNonneg : ∀ a, 0 ≤ posterior a
+  posteriorNormalized : ∑ a, posterior a = 1
+  rowMassConsistent : ∀ i,
+    rowMass i = ∑ side : Bool, posterior (Sum.inr (i, side))
+
+/-- One joint proposal for every non-synaptic coordinate of the state,
+    including the active workspace, shared record table, history statistics
+    and decoded output. These are fields of one product-state result. -/
+structure JointStateProposal
+    (hidden keyDim factorDim valueDim slots outputDim : Nat) where
+  recurrent : Vec hidden
+  workspace : Vec hidden
+  cells : Fin slots → SharedCell keyDim factorDim valueDim
+  occupied : Fin slots → Bool
+  history : Fin slots → HistorySignal
+  output : Vec outputDim
+
+/-- Construct the one innovation from two query evaluations of the same
+    prior evidence support. Both posterior maps share the same atom type and
+    eligibility relation; the gate is convex. -/
+noncomputable def jointInnovationFromHops
+    {slots keyDim factorDim valueDim : Nat}
+    (first second : JointEvidence slots keyDim factorDim valueDim)
+    (mix : ℝ) (hmix : 0 ≤ mix ∧ mix ≤ 1) :
+    JointInnovation slots keyDim factorDim valueDim where
+  evidence := second
+  posterior := twoHopProbability first second mix
+  read := twoHopRead first second mix
+  rowMass := twoHopRecordProbability first second mix
+  posteriorNonneg := by
+    intro a
+    exact twoHopProbability_nonneg first second mix a hmix.1 hmix.2
+  posteriorNormalized := twoHopProbability_normalized first second mix hmix.1 hmix.2
+  rowMassConsistent := by
+    intro i
+    rfl
+
+/-- One learned joint update over the complete non-synaptic state. COG,
+    record commitment, history adaptation and decoding are not exposed as
+    independent subsystem callbacks: they jointly propose one product-state
+    result from the same prior state and one normalized innovation. -/
 structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDim : Nat) where
   makeQuery : Vec hidden → Vec hidden → Vec inputDim →
     FactorQuery keyDim factorDim
@@ -1431,8 +1477,6 @@ structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDi
     FactorQuery keyDim factorDim → ℝ
   synapticValue : SynMatrix keyDim valueDim →
     FactorQuery keyDim factorDim → Vec valueDim
-  cogUpdate : Vec hidden → Vec hidden → Vec inputDim → Vec valueDim →
-    Vec hidden × Vec hidden
   synapticDecay : Fin keyDim → ℝ
   synapticDecayRadius : ℝ
   synapticDecayRadiusNonneg : 0 ≤ synapticDecayRadius
@@ -1459,13 +1503,6 @@ structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDi
   synapticResidualMix : ℝ
   synapticResidualMixBounds :
     0 ≤ synapticResidualMix ∧ synapticResidualMix ≤ 1
-  recordUpdate : (Fin slots → SharedCell keyDim factorDim valueDim) →
-    (Fin slots → Bool) → (Fin slots → ℝ) → Vec valueDim →
-    (Fin slots → SharedCell keyDim factorDim valueDim) ×
-      (Fin slots → Bool)
-  historyUpdate : (Fin slots → HistorySignal) →
-    (Fin slots → ℝ) → Vec valueDim → Fin slots → HistorySignal
-  decode : Vec hidden → Vec hidden → Vec valueDim → Vec outputDim
   retentionBudget : Nat
   retentionBudgetBound : retentionBudget ≤ slots
   selectRetention : SystemState hidden keyDim factorDim valueDim slots →
@@ -1486,17 +1523,28 @@ structure SystemKernel (hidden inputDim keyDim factorDim valueDim slots outputDi
       totalRetentionUtility
         (fun i => retentionUtility weights q (M.cells i) (M.history i))
         (selectRetention M q)
-  recordCommitValid :
+  jointUpdate :
+    SystemState hidden keyDim factorDim valueDim slots →
+    Vec inputDim →
+    JointInnovation slots keyDim factorDim valueDim →
+    JointStateProposal hidden keyDim factorDim valueDim slots outputDim
+  jointUpdateValid :
     ∀ (M : SystemState hidden keyDim factorDim valueDim slots)
-      (rowMass : Fin slots → ℝ) (z : Vec valueDim),
-      let committed := recordUpdate M.cells M.occupied rowMass z
+      (x : Vec inputDim)
+      (innovation : JointInnovation slots keyDim factorDim valueDim),
+      let proposal := jointUpdate M x innovation
       (∀ i, M.isProtected i = true →
-          committed.1 i = M.cells i ∧ committed.2 i = true) ∧
-        (Finset.univ.filter (fun i => committed.2 i = true)).card ≤ retentionBudget
+        proposal.cells i = M.cells i ∧ proposal.occupied i = true) ∧
+      (∀ i, innovation.evidence.retention.keep i = true →
+        proposal.cells i = M.cells i ∧ proposal.occupied i = true) ∧
+      (Finset.univ.filter (fun i => proposal.occupied i = true)).card ≤
+        retentionBudget
 
-/-- One mathematical WSUA transition. A single joint posterior read is shared
-    by recurrent/workspace evolution, synaptic plasticity, record lifecycle
-    and bounded-history adaptation. Every update sees the same prior state. -/
+/-- One mathematical WSUA transition. All subsystems observe the same prior
+    state, the same two-hop shared evidence posterior and the same read.
+    A single coupled update proposes recurrent state, workspace, records,
+    history and output. The one synaptic matrix is updated by the explicit
+    decay/erase/continuous-write operator. -/
 noncomputable def systemStep
     {hidden inputDim keyDim factorDim valueDim slots outputDim : Nat}
     (K : SystemKernel hidden inputDim keyDim factorDim valueDim slots outputDim)
@@ -1526,21 +1574,23 @@ noncomputable def systemStep
   let evidence2 : JointEvidence slots keyDim factorDim valueDim :=
     evidenceAtQuery evidence1 q2
       (K.synapticScore M.synaptic q2) (K.synapticValue M.synaptic q2)
-  let z := twoHopRead evidence1 evidence2 K.hopMix
-  let rowMass := twoHopRecordProbability evidence1 evidence2 K.hopMix
-  let (hNext, wNext) := K.cogUpdate M.recurrent M.workspace x z
-  let eraseDirection := K.synapticEraseDirection q2 z
-  let writeAddress := K.synapticWriteAddress q2 z
-  let writeTarget := K.synapticWriteTarget x q2 z
+  let innovation := jointInnovationFromHops evidence1 evidence2
+    K.hopMix K.hopMixBounds
+  have _hJointUpdateValid := K.jointUpdateValid M x innovation
+  let proposal := K.jointUpdate M x innovation
+  let eraseDirection := K.synapticEraseDirection q2 innovation.read
+  let writeAddress := K.synapticWriteAddress q2 innovation.read
+  let writeTarget := K.synapticWriteTarget x q2 innovation.read
   have _hSynapticPrecondition :=
     synapticPrecondition_frobenius_nonexpansive K.synapticDecay eraseDirection
       M.synaptic K.synapticDecayRadius K.synapticEraseGain
       K.synapticDecayRadiusNonneg K.synapticDecayRadiusBound
       K.synapticDecayNonneg K.synapticDecayBound
-      K.synapticEraseGainBounds (K.synapticEraseDirectionBound q2 z)
+      K.synapticEraseGainBounds
+      (K.synapticEraseDirectionBound q2 innovation.read)
   have _hResidualMix := K.synapticResidualMixBounds
   have _hWriteGain :=
-    K.synapticWriteGainAddressBound q2 z
+    K.synapticWriteGainAddressBound q2 innovation.read
   have _hWriteCoefficient :=
     synapticWriteByMix_oldReadCoefficient_bounds
       K.synapticResidualMix K.synapticWriteGain writeAddress
@@ -1549,20 +1599,16 @@ noncomputable def systemStep
   let sNext := unifiedSynapticOperatorWithMix K.synapticResidualMix
     K.synapticDecay eraseDirection writeAddress M.synaptic
     K.synapticEraseGain K.synapticWriteGain writeTarget
-  let recordCommit := K.recordUpdate M.cells M.occupied rowMass z
-  have _hRecordCommit := K.recordCommitValid M rowMass z
-  let (cellsNext, occupiedNext) := recordCommit
-  let historyNext := fun i => K.historyUpdate M.history rowMass z i
   let next : SystemState hidden keyDim factorDim valueDim slots :=
-    { recurrent := hNext
-      workspace := wNext
+    { recurrent := proposal.recurrent
+      workspace := proposal.workspace
       synaptic := sNext
-      cells := cellsNext
-      history := historyNext
-      occupied := occupiedNext
+      cells := proposal.cells
+      history := proposal.history
+      occupied := proposal.occupied
       isProtected := M.isProtected
       cursor := M.cursor + 1 }
-  exact (next, K.decode hNext wNext z)
+  exact (next, proposal.output)
 
 theorem systemStep_advances_one_event
     {hidden inputDim keyDim factorDim valueDim slots outputDim : Nat}
