@@ -9,6 +9,7 @@ import PNDS.Statistics
 import PNDS.Causal
 import PNDS.UnifiedTACOSM
 import PNDS.TACOSMVariantContracts
+import PNDS.WSUAUnified
 
 /-- The version of the document this formalization targets. -/
 def docVersion : String := "v0.2"
@@ -28,3 +29,6 @@ explicit specification gap, and §24 is theorem-candidates only.
 
 /-! Foundation v1 is versioned separately from the original v0.2 document. -/
 def unifiedFoundationVersion : String := "1.0.0"
+
+/-! WSUA Unified mathematical operator overlay is versioned separately. -/
+def wsuaUnifiedMathVersion : String := "2.0.0"

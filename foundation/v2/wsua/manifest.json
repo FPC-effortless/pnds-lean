@@ -1,0 +1,172 @@
+{
+  "schema": "pnds.wsua.unified.math.v2",
+  "variant_id": "WSUA-UNIFIED-MATH-001",
+  "version": "2.0.0",
+  "status": "WSUA_11_WORKSTREAMS_PARTIALLY_ESTABLISHED_CI_VERIFIED",
+  "authority": {
+    "mathematics": "FPC-effortless/pnds-lean",
+    "implementation_and_empirical_evidence": "FPC-effortless/woyengi-research-evidence"
+  },
+  "source_snapshot": {
+    "repository": "FPC-effortless/woyengi-research-evidence",
+    "commit": "531b5c0b78006e0bb48c8858ebc5af8f3dfe8e4a",
+    "commit_date_utc": "2026-12-23T20:33:53Z"
+  },
+  "source_files": [
+    {
+      "path": "research/SUA-WD1-ALIGNED-001/ARCHITECTURAL-CONTRACT.md",
+      "git_blob_sha": "c2a35f258be67275f1b08c409ecea320a32e1cf3",
+      "role": "canonical_WD1_aligned_WSUA_contract"
+    },
+    {
+      "path": "research/SUA-WD1-ALIGNED-001/UNIFIED-EVOLUTION-ARCHITECTURAL-AUDIT-AND-EVOLUTION.md",
+      "git_blob_sha": "22e0552d0a81dc462e8d04d87e808cf5f798b7a0",
+      "role": "unified_product_state_and_full_candidate_audit"
+    },
+    {
+      "path": "research/SUA-WD1-ALIGNED-001/ALGEBRAIC-OPERATOR-CONSOLIDATION.md",
+      "git_blob_sha": "7a4e3a5ab77e2464e9946cdc7f6f68c8a04715a0",
+      "role": "residual_write_and_operator_consolidation"
+    },
+    {
+      "path": "research/SUA-WD1-ALIGNED-001/WSUA-TINY-SHAKESPEARE-STATEFUL-SOURCE.py",
+      "git_blob_sha": "ee912d2acfe79e75a8ca389d730cb651b4794490",
+      "role": "trained_WD1_aligned_WSUA_reference_source_only"
+    },
+    {
+      "path": "research/SUA-WD1-ALIGNED-001/UNIFIED-EVOLUTION-ALGEBRAIC-RESIDUAL-WRITE-STAGED-SOURCE-BUNDLE.json",
+      "git_blob_sha": "ff43edf97be9936b65b1a2717329cd34542549f9",
+      "role": "candidate_static_math_and_source_stage_receipt"
+    },
+    {
+      "path": "research/ALGEBRAIC-COMPUTE-MULTIPLICATION-OPERATING-PROTOCOL.md",
+      "git_blob_sha": "29029ee186f9254e2a007f2b688ab86e1fb29f47",
+      "role": "cross_cutting_equivalence_and_evidence_policy"
+    }
+  ],
+  "formulations": {
+    "lean": {
+      "path": "PNDS/WSUAUnified.lean",
+      "namespace": "PNDS.WSUAUnified"
+    },
+    "python": {
+      "path": "foundation/v2/wsua/wsua_math.py",
+      "tests": "tests/test_wsua_math.py",
+      "scope": "reference_operators_only_not_trained_source_reconstruction",
+      "joint_operator": "foundation/v2/wsua/joint_operator.py",
+      "joint_tests": "tests/test_wsua_joint_operator.py"
+    }
+  },
+  "formalized_contracts": [
+    "residual_write_address_error_factor",
+    "residual_write_orthogonal_query_invariance",
+    "rank_one_erase_energy_identity_and_bound",
+    "diagonal_decay_energy_bound",
+    "decay_then_erase_vector_energy_bound",
+    "matrix_frobenius_decay_erase_bound",
+    "single_unified_synaptic_operator_decay_erase_residual_write",
+    "residual_write_post_erase_plus_additive_factorization",
+    "weighted_variance_merge_raw_second_moment",
+    "weighted_covariance_merge_raw_mixed_moment",
+    "record_source_version_bitemporal_visibility",
+    "unified_product_state_and_fixed_slot_type",
+    "zero_contrast_pole_identity",
+    "CMT_equal_mass_two_pole_logsumexp_to_logcosh",
+    "CMT_two_pole_softmax_value_to_tanh",
+    "FACPA_entity_relation_factor_product_in_shared_row_score",
+    "shared_cell_CMT_two_pole_score_and_value_collapse",
+    "SET_protected_capacity_feasibility",
+    "LRC_same_row_source_version_metadata_eligibility",
+    "single_shared_evidence_support_synaptic_plus_record_poles",
+    "joint_partition_strict_positivity_from_synaptic_sentinel",
+    "joint_posterior_nonnegativity_and_normalization",
+    "ineligible_record_zero_posterior",
+    "parameterized_one_state_transition_with_shared_read",
+    "retention_policy_feasibility_is_kernel_contract",
+    "parameterized_system_step_with_joint_product_state_proposal",
+    "two_hop_query_refinement_and_shared_eligibility_support",
+    "two_hop_posterior_convex_mixture_normalization",
+    "synaptic_write_mix_fixed_point_scaled_target_identity",
+    "synaptic_write_mix_cross_query_interference_factorization",
+    "synaptic_write_mix_orthogonal_query_invariance",
+    "two_hop_mixture_value_map_read_expectation_identity",
+    "joint_innovation_read_is_posterior_expectation_invariant",
+    "system_step_post_transition_protected_row_invariant",
+    "system_step_post_transition_retention_invariant",
+    "system_step_post_transition_shared_capacity_invariant",
+    "frozen_affine_transition_composition_and_associativity",
+    "adjacent_half_open_coverage_span_length_conservation",
+    "finite_gibbs_common_additive_logit_shift_invariance",
+    "SET_retention_regret_bound_under_uniform_per_row_utility_error"
+  ],
+  "open_contracts": [
+    "full_unified_transition",
+    "full_source_to_Lean_Python_refinement",
+    "read_before_write_full_graph",
+    "nonlinear_recurrence_stability_and_retention",
+    "legal_full_WSUA_parallel_scan",
+    "full_model_training_and_gradient_equivalence",
+    "finite_precision_and_hardware_cost",
+    "empirical_exact_recall_and_cost_per_successful_task",
+    "CMT_unequal_mass_and_multi_pole_generalization",
+    "CMT_native_global_normalization_source_refinement",
+    "FACPA_learned_address_source_refinement_and_collision_bound",
+    "SET_policy_optimality_and_executable_admission_optimizer",
+    "LRC_authenticated_source_read_witness_and_strict_prefix",
+    "single_training_objective_source_refinement",
+    "full_joint_system_source_to_Lean_refinement",
+    "whole_system_causal_noninterference_across_synaptic_recurrent_workspace_and_record_routes",
+    "CMT_query_dependent_compression_error_bound_and_safe_consolidation_policy",
+    "shared_posterior_calibration_across_synaptic_and_typed_record_atoms",
+    "FACPA_learned_address_coherence_and_interference_control",
+    "structured_affine_composition_rank_growth_and_state_dependent_scan_legality",
+    "full_record_lifecycle_and_future_utility_prediction",
+    "posterior_conditioned_two_hop_value_map_source_to_runtime_refinement",
+    "source_query_position_bound_to_state_cursor_in_system_step",
+    "retained_useful_information_lower_bound_and_future_retrieval_recoverability",
+    "SET_learned_future_use_utility_predictor_and_chronological_calibration",
+    "CMT_query_domain_softmax_read_error_bound_and_safe_merge_threshold",
+    "source_family_relative_posterior_calibration",
+    "full_record_coverage_version_byte_and_restore_lifecycle",
+    "LRC_trusted_source_registry_permission_tokenizer_offset_and_runtime_digest_binding",
+    "whole_system_noninterference_across_synaptic_recurrent_workspace_history_and_write_paths",
+    "trained_source_to_Lean_runtime_refinement",
+    "finite_precision_gradient_Adam_checkpoint_and_chunk_split_parity",
+    "WSUA_structured_scan_rank_growth_and_state_dependent_coefficient_separation",
+    "integrated_unified_WSUA_multiseed_capability_memory_and_resource_evaluation"
+  ],
+  "non_claims": [
+    "no_full_model_Lean_proof",
+    "no_trained_checkpoint_qualification",
+    "no_floating_point_equivalence",
+    "no_recall_or_intelligence_guarantee",
+    "no_speedup_or_compute_multiplier",
+    "no_whole_system_causal_noninterference_proof",
+    "no_CMT_query_dependent_compression_error_bound",
+    "no_shared_posterior_calibration_result",
+    "posterior_conditioned_two_hop_value_map_not_yet_source_refined",
+    "no_proof_that_all_system_information_routes_are_causal",
+    "no_runtime_LRC_source_authentication_from_metadata_or_SHA_helper_alone",
+    "no_CMT_query_read_preservation_bound_from_moment_conservation",
+    "no_future_utility_predictor_performance_result",
+    "no_whole_WSUA_parallel_scan_or_compute_multiplier",
+    "no_integrated_trained_unified_WSUA_checkpoint_qualification"
+  ],
+  "verification": {
+    "workflow": "Lean",
+    "run_id": 51481645482,
+    "run_url": "https://github.com/FPC-effortless/pnds-lean/actions/runs/51481645482",
+    "head_commit": "591ef7b6c6d18735a641ab7abe1478a42fe8ce9b",
+    "conclusion": "success",
+    "checks": {
+      "python_foundation_tests": 9,
+      "python_variant_math_tests": 12,
+      "python_wsua_tests": 30,
+      "python_joint_operator_tests": 20,
+      "lean_build": "success",
+      "required_olean": "PNDS/WSUAUnified.olean",
+      "sorry_scan": "clean",
+      "axiom_audit": "completed; theorems depend only on Lean standard foundational axioms"
+    }
+  }
+}
