@@ -1417,7 +1417,7 @@ theorem twoHopProbability_mul_twoHopValue
   classical
   unfold twoHopValue
   by_cases hZero : twoHopProbability first second α a = 0
-  · simp only [if_pos hZero, mul_zero]
+  ·
     have hsum :
         (1 - α) * jointProbability first a +
           α * jointProbability second a = 0 := by
@@ -1431,7 +1431,7 @@ theorem twoHopProbability_mul_twoHopValue
     have hsecondZero :
         α * jointProbability second a = 0 := by linarith
     simp [hfirstZero, hsecondZero]
-  · simp only [if_neg hZero]
+  ·
     field_simp [hZero]
     ring
 
@@ -1451,7 +1451,7 @@ theorem twoHopRead_is_posterior_expectation
   rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro a ha
-  exact (twoHopProbability_mul_twoHopValue
+  simpa [mul_assoc] using (twoHopProbability_mul_twoHopValue
     first second α hα0 hα1 a j).symm
 
 noncomputable def twoHopRecordProbability
